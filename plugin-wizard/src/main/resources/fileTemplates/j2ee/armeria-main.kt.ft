@@ -1,16 +1,34 @@
 package ${context.rootPackage}
 
+#if ($context.hasLibrary("armeria-spring-boot3-starter") || $context.hasLibrary("armeria-spring-boot3-autoconfigure") || $context.hasLibrary("armeria-spring-boot2-autoconfigure"))
+import org.springframework.boot.SpringApplication
+import org.springframework.boot.autoconfigure.SpringBootApplication
+
+@SpringBootApplication
+open class Main
+
+fun main(args: Array<String>) {
+    SpringApplication.run(Main::class.java, *args)
+}
+#else
 import com.linecorp.armeria.server.Server
-import com.linecorp.armeria.server.annotation.Get
+#if ($context.hasLibrary("armeria-grpc"))
+import com.linecorp.armeria.server.grpc.GrpcService
+#end
 
 fun main() {
-    Server.builder()
+    val server = Server.builder()
         .http(8080)
-        .annotatedService(object {
-            @Get("/hello")
-            fun hello(): String = "Hello, Armeria"
-        })
+        .annotatedService(BlogService())
+#if ($context.hasLibrary("armeria-grpc"))
+        .service(
+            GrpcService.builder()
+                .addService(HelloServiceImpl())
+                .build(),
+        )
+#end
         .build()
-        .start()
-        .join()
+    server.closeOnJvmShutdown()
+    server.start().join()
 }
+#end
