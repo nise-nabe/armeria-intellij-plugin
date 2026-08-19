@@ -10,6 +10,7 @@ import com.linecorp.intellij.plugins.armeria.message
 
 internal class ArmeriaOpenDocServiceAction(
     private val routesProvider: () -> List<ArmeriaRoute>,
+    private val lastSyncedBaseUrlProvider: () -> String? = { null },
 ) : DumbAwareAction(
         message("route.explorer.action.openDocService"),
     ) {
@@ -22,8 +23,7 @@ internal class ArmeriaOpenDocServiceAction(
             e.presentation.description = null
             return
         }
-        val routes = routesProvider()
-        val url = ArmeriaDocServiceSupport.primaryUrl(routes)
+        val url = resolveUrl()
         e.presentation.isEnabled = url != null
         e.presentation.description =
             if (url != null) {
@@ -34,7 +34,13 @@ internal class ArmeriaOpenDocServiceAction(
     }
 
     override fun actionPerformed(e: AnActionEvent) {
-        val url = ArmeriaDocServiceSupport.primaryUrl(routesProvider()) ?: return
+        val url = resolveUrl() ?: return
         BrowserUtil.browse(url)
     }
+
+    private fun resolveUrl(): String? =
+        ArmeriaDocServiceSupport.docsBaseUrl(
+            routes = routesProvider(),
+            lastSyncedBaseUrl = lastSyncedBaseUrlProvider(),
+        )
 }
