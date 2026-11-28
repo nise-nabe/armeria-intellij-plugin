@@ -5,11 +5,6 @@
 ### Added
 
 ### Changed
-- Extract test-support production code into the `plugin-test-support` composed module.
-- Extract Route/Client Explorer and client analysis production code into the `plugin-explorer` composed module.
-- Extract inspection production code into the `plugin-inspections` composed module.
-
-- Target IntelliJ IDEA Ultimate 2026.2.4.
 
 ### Deprecated
 
@@ -18,6 +13,31 @@
 ### Fixed
 
 ### Security
+
+## [0.5.2] - 2026-11-28
+
+### Added
+
+- Armeria Explorer Services tab supports route search, method/protocol/source filters, adaptive detail layout, route context menus, copy path/URL/cURL actions, runtime route badges, and runtime/static comparison counts with runtime-only/static-only filters.
+- Armeria Explorer Clients tab supports client search, module/type grouping, richer detail state, and direct navigation to matching service routes.
+- DocService runtime sync and Open DocService use detected Armeria listen ports and offer a port chooser when multiple HTTP/HTTPS ports are registered.
+
+### Changed
+
+- Extract test-support production code into the `plugin-test-support` composed module.
+- Extract Route/Client Explorer and client analysis production code into the `plugin-explorer` composed module.
+- Extract inspection production code into the `plugin-inspections` composed module.
+- Reduce route, DocService, reference-index, and JUnit server-extension rescans in large projects.
+- Target IntelliJ IDEA Ultimate 2026.2.4.
+
+### Fixed
+
+- Route detection handles `exact:` paths as literals, canonicalizes equivalent route shapes for duplicate detection, keeps empty Spring mappings at their class prefix, matches wildcardless glob routes as exact routes, and collects Route-valued fluent service registrations.
+- Generate HTTP Request, OpenAPI export, Generate Test Method, and test insertion handle exact/regex/glob paths, numeric path segments, query/header escaping, empty test classes, runtime routes, and asynchronous PSI access more safely.
+- Armeria server startup detection handles output split across chunks and strips ANSI control sequences.
+- Spring Boot multi-document YAML profile handling no longer applies inactive `armeria` configuration.
+- HTTP client environment generation merges existing `http-client.env.json` content with JSON PSI instead of duplicating nested `armeria` environments or breaking trailing comments.
+- Route Explorer method filtering includes method-agnostic HTTP service registrations, and editor/module filtering refreshes when the selected editor changes.
 
 ## [0.5.1] - 2026-09-22
 
