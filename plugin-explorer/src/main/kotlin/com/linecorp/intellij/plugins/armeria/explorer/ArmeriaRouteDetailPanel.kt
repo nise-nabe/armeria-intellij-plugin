@@ -6,7 +6,6 @@ import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.application.WriteIntentReadAction
 import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.util.text.StringUtil
 import com.intellij.ui.TitledSeparator
 import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBLabel
@@ -90,7 +89,7 @@ class ArmeriaRouteDetailPanel(
             BrowserUtil.browse(url)
         }
 
-    private val detailStatus = wrappingValueLabel()
+    private val detailStatus = ArmeriaExplorerUi.wrappingValueArea()
     private val detailMethod = JBLabel()
     private val detailProtocol = JBLabel()
     private val detailPath = ArmeriaExplorerUi.wrappingValueArea()
@@ -172,7 +171,7 @@ class ArmeriaRouteDetailPanel(
         ArmeriaExplorerUi.setWrappingText(detailPath, route.path)
         detailModule.text = route.moduleName
         ArmeriaExplorerUi.setWrappingText(detailHandler, route.target, route.target)
-        setWrappingText(detailStatus, ArmeriaRouteDetailFormatter.statusLine(route))
+        ArmeriaExplorerUi.setWrappingText(detailStatus, ArmeriaRouteDetailFormatter.statusLine(route))
         updateFileServiceRootStatus(route, generation)
         WriteIntentReadAction.run {
             ArmeriaExplorerUi.setWrappingText(detailRegistration, ArmeriaRouteDetailFormatter.registrationSummary(route))
@@ -237,7 +236,7 @@ class ArmeriaRouteDetailPanel(
                 }
                 val status = ArmeriaRouteDetailFormatter.statusLine(route)
                 val badge = message("route.explorer.badge.unresolvedStaticRoot")
-                setWrappingText(detailStatus, if (status.isEmpty()) badge else "$status · $badge")
+                ArmeriaExplorerUi.setWrappingText(detailStatus, if (status.isEmpty()) badge else "$status · $badge")
             }.submit(AppExecutorUtil.getAppExecutorService())
     }
 
@@ -245,7 +244,7 @@ class ArmeriaRouteDetailPanel(
         ++routeGeneration
         currentRoute = null
         handlerFieldLabel.text = message("route.explorer.detail.handler")
-        setWrappingText(detailStatus, "")
+        ArmeriaExplorerUi.setWrappingText(detailStatus, "")
         ArmeriaExplorerUi.setWrappingText(detailRegistration, "")
         ArmeriaExplorerUi.setWrappingText(detailRegisteredIn, "")
         detailMethod.text = ""
@@ -303,27 +302,4 @@ class ArmeriaRouteDetailPanel(
             add(label, BorderLayout.NORTH)
             add(value, BorderLayout.CENTER)
         }
-
-    private fun wrappingValueLabel(): JBLabel =
-        JBLabel().apply {
-            putClientProperty("html.disable", false)
-        }
-
-    private fun detailWrapWidth(): Int = JBUI.scale(280)
-
-    private fun setWrappingText(
-        label: JBLabel,
-        text: String,
-        toolTip: String? = null,
-    ) {
-        if (text.isEmpty()) {
-            label.text = ""
-            label.toolTipText = null
-            return
-        }
-        label.text = "<html><body width='${detailWrapWidth()}'>${escapeHtml(text)}</body></html>"
-        label.toolTipText = toolTip?.takeIf { it.length > 80 } ?: text.takeIf { it.length > 80 }
-    }
-
-    private fun escapeHtml(text: String): String = StringUtil.escapeXmlEntities(text).replace("\n", "<br/>")
 }
