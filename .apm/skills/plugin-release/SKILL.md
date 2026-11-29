@@ -1,11 +1,12 @@
 ---
-name: release
+name: plugin-release
 description: >-
-  Release the Armeria IntelliJ plugin to GitHub Releases. Use when asked to cut a
-  release, bump pluginVersion, patch CHANGELOG, tag vX.Y.Z, or publish a plugin ZIP.
+  Release the Armeria IntelliJ plugin to GitHub Releases and update the custom
+  IntelliJ plugin registry. Use when asked to cut a release, bump pluginVersion,
+  patch CHANGELOG, tag vX.Y.Z, publish a plugin ZIP, or update the plugin registry.
 ---
 
-# Plugin release (GitHub Releases)
+# Plugin release (GitHub Releases and custom registry)
 
 This repository distributes the plugin as a ZIP on [GitHub Releases](https://github.com/nise-nabe/armeria-intellij-plugin/releases). There is **no** automated release workflow on `main` today (the old `publishing.yml` was removed in 2025-07). Releases are prepared on a branch, merged to `main`, then tagged and published manually.
 
@@ -170,7 +171,36 @@ Conventions from past releases (`v0.0.1`–`v0.1.0`):
 - Mark as **pre-release** unless explicitly shipping a stable GA
 - Release notes summarize `plugin/CHANGELOG.md`; link the compare URL
 
-### 8. Post-release (next development cycle)
+### 8. Update the custom IntelliJ plugin registry
+
+After the GitHub Release asset exists, update `nise-nabe/intellij-plugin-registries`:
+
+1. Update the `com.linecorp.armeria` entry in `registry.json`.
+2. Set `version` to the release version.
+3. Set `url` to the uploaded release asset URL:
+
+   ```text
+   https://github.com/nise-nabe/armeria-intellij-plugin/releases/download/v<version>/armeria-intellij-plugin-<version>.zip
+   ```
+
+4. Inspect the packaged `META-INF/plugin.xml` and use its `since-build` value as
+   `sinceBuild` (`262` for the 0.5.x line).
+5. Run the registry validation and regeneration checks:
+
+   ```bash
+   python3 scripts/generate.py
+   python3 scripts/validate.py --check-urls
+   python3 scripts/generate.py --check
+   ```
+
+6. Commit `registry.json` and `site/updatePlugins.xml` together, open/merge the
+   registry PR, wait for Pages deployment, and verify:
+
+   ```text
+   https://nise-nabe.github.io/intellij-plugin-registries/updatePlugins.xml
+   ```
+
+### 9. Post-release (next development cycle)
 
 Bump to the next snapshot in a follow-up PR:
 
@@ -198,6 +228,7 @@ Ensure `## [Unreleased]` still has the six empty section templates.
   to wait for CI green before merge (not `gh pr checks`).
 - Use `gh release create` only for publishing the release asset — no built-in release tool.
 - Do not commit `plugin/build/` artifacts; upload the ZIP only to GitHub Releases.
+- The release is not complete for IDE users until the custom registry XML points at the new GitHub Release asset.
 - CI (`.github/workflows/main.yml`) runs `./gradlew build` on PRs — wait for green before merging the release PR.
 
 ## Historical context
