@@ -1,6 +1,5 @@
 package com.linecorp.intellij.plugins.armeria.explorer.support
 
-import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiExpression
 import com.intellij.psi.PsiMethodCallExpression
 import com.intellij.psi.PsiParenthesizedExpression
@@ -25,7 +24,6 @@ data class ArmeriaAthenzAuthorization(
 
 object ArmeriaAthenzServiceSupport {
     const val ATHENZ_SERVICE_CLASS = "com.linecorp.armeria.server.athenz.AthenzService"
-    private const val ATHENZ_SERVICE_SIMPLE_NAME = "AthenzService"
     private const val DISPLAY_TEXT_LIMIT = 60
 
     fun extract(expression: PsiExpression): ArmeriaAthenzAuthorization? {
@@ -46,28 +44,33 @@ object ArmeriaAthenzServiceSupport {
         val actionCall = chain.firstOrNull { it.methodExpression.referenceName == "action" && it !== builderCall }
         val resourceCall = chain.firstOrNull { it.methodExpression.referenceName == "resource" && it !== builderCall }
         val resourceProviderCall = chain.firstOrNull { it.methodExpression.referenceName == "resourceProvider" && it !== builderCall }
-        return ArmeriaAthenzAuthorization(
-            action =
-                actionCall
-                    ?.argumentList
-                    ?.expressions
-                    ?.firstOrNull()
-                    ?.let(ArmeriaRouteSupport::extractJavaStringConstant),
-            resource =
-                resourceCall
-                    ?.argumentList
-                    ?.expressions
-                    ?.firstOrNull()
-                    ?.let(ArmeriaRouteSupport::extractJavaStringConstant),
-            resourceProvider =
-                resourceProviderCall
-                    ?.argumentList
-                    ?.expressions
-                    ?.firstOrNull()
-                    ?.let(::extractJavaResourceProvider),
-            hasAction = actionCall != null,
-            hasResource = resourceCall != null || resourceProviderCall != null,
-        )
+        val metadata =
+            ArmeriaAthenzAuthorization(
+                action =
+                    actionCall
+                        ?.argumentList
+                        ?.expressions
+                        ?.firstOrNull()
+                        ?.let(ArmeriaRouteSupport::extractJavaStringConstant),
+                resource =
+                    resourceCall
+                        ?.argumentList
+                        ?.expressions
+                        ?.firstOrNull()
+                        ?.let(ArmeriaRouteSupport::extractJavaStringConstant),
+                resourceProvider =
+                    resourceProviderCall
+                        ?.argumentList
+                        ?.expressions
+                        ?.firstOrNull()
+                        ?.let(::extractJavaResourceProvider),
+                hasAction = actionCall != null,
+                hasResource = resourceCall != null || resourceProviderCall != null,
+            )
+        if ((metadata.missingAction || metadata.missingResource) && usesIntermediateBuilderReference(expression)) {
+            return null
+        }
+        return metadata
     }
 
     fun label(metadata: ArmeriaAthenzAuthorization): String {
@@ -83,22 +86,29 @@ object ArmeriaAthenzServiceSupport {
         return message("route.explorer.decorator.athenz.details", details.joinToString(", "))
     }
 
-    private fun isAthenzServiceBuilder(call: PsiMethodCallExpression): Boolean {
-        val resolvedClass = call.resolveMethod()?.containingClass
-        if (resolvedClass?.qualifiedName == ATHENZ_SERVICE_CLASS) {
-            return true
-        }
-        val qualifier = call.methodExpression.qualifierExpression
-        if (qualifier is PsiReferenceExpression) {
-            if (qualifier.referenceName == ATHENZ_SERVICE_SIMPLE_NAME) {
+    private fun isAthenzServiceBuilder(call: PsiMethodCallExpression): Boolean =
+        call.resolveMethod()?.containingClass?.qualifiedName == ATHENZ_SERVICE_CLASS
+
+    private fun usesIntermediateBuilderReference(expression: PsiExpression): Boolean {
+        val terminal = unwrapAndFollow(expression) as? PsiMethodCallExpression ?: return false
+        val qualifier = terminal.methodExpression.qualifierExpression?.let(::unwrap) as? PsiReferenceExpression ?: return false
+        val variable = qualifier.resolve() as? PsiVariable ?: return false
+        val initializer = variable.initializer ?: return false
+        return !containsNewDecorator(initializer, mutableSetOf())
+    }
+
+    private fun containsNewDecorator(
+        expression: PsiExpression,
+        visited: MutableSet<PsiExpression>,
+    ): Boolean {
+        var current: PsiExpression? = unwrapAndFollow(expression)
+        while (current is PsiMethodCallExpression && visited.add(current)) {
+            if (current.methodExpression.referenceName == "newDecorator") {
                 return true
             }
-            val resolved = qualifier.resolve()
-            if (resolved is PsiClass && resolved.qualifiedName == ATHENZ_SERVICE_CLASS) {
-                return true
-            }
+            current = current.methodExpression.qualifierExpression?.let(::unwrap)
         }
-        return qualifier?.text?.substringAfterLast('.') == ATHENZ_SERVICE_SIMPLE_NAME
+        return false
     }
 
     private fun extractJavaResourceProvider(expression: PsiExpression): String {
