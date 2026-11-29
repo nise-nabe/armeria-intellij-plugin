@@ -1,20 +1,16 @@
 package com.linecorp.intellij.plugins.armeria.client
 
-import com.intellij.openapi.util.text.StringUtil
 import com.intellij.ui.TitledSeparator
 import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBLabel
-import com.intellij.ui.components.JBTextArea
 import com.intellij.util.ui.FormBuilder
 import com.intellij.util.ui.JBUI
+import com.linecorp.intellij.plugins.armeria.explorer.ArmeriaExplorerUi
 import com.linecorp.intellij.plugins.armeria.message
 import java.awt.BorderLayout
 import java.awt.FlowLayout
-import java.awt.Rectangle
 import javax.swing.JComponent
 import javax.swing.JPanel
-import javax.swing.UIManager
-import javax.swing.text.DefaultCaret
 
 class ArmeriaClientDetailPanel(
     private val openMatchingRoute: (ArmeriaClientEndpoint) -> Unit = {},
@@ -26,14 +22,14 @@ class ArmeriaClientDetailPanel(
         }
 
     private val detailClientType = JBLabel()
-    private val detailUri = wrappingValueLabel()
+    private val detailUri = ArmeriaExplorerUi.wrappingValueArea()
     private val detailHttpMethod = JBLabel()
-    private val detailRequestPath = wrappingValueLabel()
-    private val detailTarget = wrappingValueLabel()
+    private val detailRequestPath = ArmeriaExplorerUi.wrappingValueArea()
+    private val detailTarget = ArmeriaExplorerUi.wrappingValueArea()
     private val detailModule = JBLabel()
     private val detailTransport = JBLabel()
-    private val detailEndpointGroup = wrappingValueLabel()
-    private val detailDecorators = wrappingValueArea()
+    private val detailEndpointGroup = ArmeriaExplorerUi.wrappingValueArea()
+    private val detailDecorators = ArmeriaExplorerUi.wrappingValueArea()
 
     private val httpMethodRow: JPanel
     private val requestPathRow: JPanel
@@ -44,18 +40,18 @@ class ArmeriaClientDetailPanel(
 
     init {
         httpMethodRow = labeledField(message("client.explorer.detail.httpMethod"), detailHttpMethod)
-        requestPathRow = labeledField(message("client.explorer.detail.requestPath"), detailRequestPath)
+        requestPathRow = stackedField(message("client.explorer.detail.requestPath"), detailRequestPath)
         val overviewBody =
             formBody(
                 labeledField(message("client.explorer.detail.clientType"), detailClientType),
-                labeledField(message("client.explorer.detail.uri"), detailUri),
+                stackedField(message("client.explorer.detail.uri"), detailUri),
                 httpMethodRow,
                 requestPathRow,
-                labeledField(message("client.explorer.detail.target"), detailTarget),
+                stackedField(message("client.explorer.detail.target"), detailTarget),
                 labeledField(message("client.explorer.detail.module"), detailModule),
             )
         transportRow = labeledField(message("client.explorer.detail.transport"), detailTransport)
-        endpointGroupRow = labeledField(message("client.explorer.detail.endpointGroup"), detailEndpointGroup)
+        endpointGroupRow = stackedField(message("client.explorer.detail.endpointGroup"), detailEndpointGroup)
         metadataBlock = formBody(transportRow, endpointGroupRow)
         decoratorsBlock = stackedField(message("client.explorer.detail.decorators"), detailDecorators)
 
@@ -92,12 +88,12 @@ class ArmeriaClientDetailPanel(
             return
         }
         detailClientType.text = endpoint.clientType
-        setWrappingText(detailUri, endpoint.uri)
+        ArmeriaExplorerUi.setWrappingText(detailUri, endpoint.uri)
         detailHttpMethod.text = endpoint.httpMethod
         httpMethodRow.isVisible = endpoint.httpMethod.isNotBlank()
-        setWrappingText(detailRequestPath, endpoint.requestPath.orEmpty())
+        ArmeriaExplorerUi.setWrappingText(detailRequestPath, endpoint.requestPath.orEmpty())
         requestPathRow.isVisible = !endpoint.requestPath.isNullOrBlank()
-        setWrappingText(detailTarget, endpoint.target)
+        ArmeriaExplorerUi.setWrappingText(detailTarget, endpoint.target)
         detailModule.text = endpoint.moduleName
 
         val transport = endpoint.transport
@@ -105,12 +101,12 @@ class ArmeriaClientDetailPanel(
         transportRow.isVisible = !transport.isNullOrEmpty()
 
         val endpointGroup = endpoint.endpointGroup
-        setWrappingText(detailEndpointGroup, endpointGroup.orEmpty())
+        ArmeriaExplorerUi.setWrappingText(detailEndpointGroup, endpointGroup.orEmpty())
         endpointGroupRow.isVisible = !endpointGroup.isNullOrEmpty()
         metadataBlock.isVisible = transportRow.isVisible || endpointGroupRow.isVisible
 
         val decoratorsText = endpoint.decorators.joinToString()
-        setWrappingText(detailDecorators, decoratorsText)
+        ArmeriaExplorerUi.setWrappingText(detailDecorators, decoratorsText)
         decoratorsBlock.isVisible = endpoint.decorators.isNotEmpty()
     }
 
@@ -118,14 +114,14 @@ class ArmeriaClientDetailPanel(
         currentEndpoint = null
         goToMatchingRouteLink.isEnabled = false
         detailClientType.text = ""
-        setWrappingText(detailUri, "")
+        ArmeriaExplorerUi.setWrappingText(detailUri, "")
         detailHttpMethod.text = ""
-        setWrappingText(detailRequestPath, "")
-        setWrappingText(detailTarget, "")
+        ArmeriaExplorerUi.setWrappingText(detailRequestPath, "")
+        ArmeriaExplorerUi.setWrappingText(detailTarget, "")
         detailModule.text = ""
         detailTransport.text = ""
-        setWrappingText(detailEndpointGroup, "")
-        setWrappingText(detailDecorators, "")
+        ArmeriaExplorerUi.setWrappingText(detailEndpointGroup, "")
+        ArmeriaExplorerUi.setWrappingText(detailDecorators, "")
         httpMethodRow.isVisible = false
         requestPathRow.isVisible = false
         transportRow.isVisible = false
@@ -166,51 +162,4 @@ class ArmeriaClientDetailPanel(
             add(JBLabel(label), BorderLayout.NORTH)
             add(value, BorderLayout.CENTER)
         }
-
-    private fun wrappingValueArea(): JBTextArea =
-        JBTextArea().apply {
-            isEditable = false
-            isOpaque = false
-            lineWrap = true
-            wrapStyleWord = false
-            border = JBUI.Borders.empty()
-            font = UIManager.getFont("Label.font")
-            foreground = UIManager.getColor("Label.foreground")
-            caret =
-                object : DefaultCaret() {
-                    // Read-only values must not move the surrounding detail scroll position.
-                    override fun adjustVisibility(rect: Rectangle?) = Unit
-                }
-        }
-
-    private fun wrappingValueLabel(): JBLabel =
-        JBLabel().apply {
-            putClientProperty("html.disable", false)
-        }
-
-    private fun detailWrapWidth(): Int = JBUI.scale(280)
-
-    private fun setWrappingText(
-        label: JBLabel,
-        text: String,
-    ) {
-        if (text.isEmpty()) {
-            label.text = ""
-            label.toolTipText = null
-            return
-        }
-        label.text = "<html><body width='${detailWrapWidth()}'>${escapeHtml(text)}</body></html>"
-        label.toolTipText = text.takeIf { it.length > 80 }
-    }
-
-    private fun setWrappingText(
-        area: JBTextArea,
-        text: String,
-    ) {
-        area.text = text
-        area.toolTipText = text.takeIf { it.length > 80 }
-        area.caretPosition = 0
-    }
-
-    private fun escapeHtml(text: String): String = StringUtil.escapeXmlEntities(text).replace("\n", "<br/>")
 }

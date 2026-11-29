@@ -10,10 +10,10 @@ import com.intellij.openapi.util.text.StringUtil
 import com.intellij.ui.TitledSeparator
 import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBLabel
-import com.intellij.ui.components.JBTextArea
 import com.intellij.util.concurrency.AppExecutorUtil
 import com.intellij.util.ui.FormBuilder
 import com.intellij.util.ui.JBUI
+import com.intellij.util.ui.WrapLayout
 import com.linecorp.intellij.plugins.armeria.explorer.docservice.ArmeriaDocServiceSupport
 import com.linecorp.intellij.plugins.armeria.explorer.model.ArmeriaRoute
 import com.linecorp.intellij.plugins.armeria.explorer.model.RouteMatch
@@ -25,12 +25,9 @@ import com.linecorp.intellij.plugins.armeria.message
 import com.linecorp.intellij.plugins.armeria.pluginUnloadDisposable
 import java.awt.BorderLayout
 import java.awt.FlowLayout
-import java.awt.Rectangle
 import java.awt.datatransfer.StringSelection
 import javax.swing.JComponent
 import javax.swing.JPanel
-import javax.swing.UIManager
-import javax.swing.text.DefaultCaret
 
 /**
  * Structured detail view for a single selected [ArmeriaRoute].
@@ -96,13 +93,13 @@ class ArmeriaRouteDetailPanel(
     private val detailStatus = wrappingValueLabel()
     private val detailMethod = JBLabel()
     private val detailProtocol = JBLabel()
-    private val detailPath = JBLabel()
+    private val detailPath = ArmeriaExplorerUi.wrappingValueArea()
     private val detailModule = JBLabel()
-    private val detailRegistration = wrappingValueLabel()
-    private val detailRegisteredIn = wrappingValueLabel()
-    private val detailHandler = wrappingValueLabel()
-    private val detailDefinition = wrappingValueLabel()
-    private val detailAttachments = wrappingValueArea()
+    private val detailRegistration = ArmeriaExplorerUi.wrappingValueArea()
+    private val detailRegisteredIn = ArmeriaExplorerUi.wrappingValueArea()
+    private val detailHandler = ArmeriaExplorerUi.wrappingValueArea()
+    private val detailDefinition = ArmeriaExplorerUi.wrappingValueArea()
+    private val detailAttachments = ArmeriaExplorerUi.wrappingValueArea()
     private val handlerFieldLabel = JBLabel(message("route.explorer.detail.handler"))
 
     private val registeredInRow: JPanel
@@ -115,25 +112,25 @@ class ArmeriaRouteDetailPanel(
                 labeledField(message("route.explorer.detail.status"), detailStatus),
                 labeledField(message("route.explorer.detail.method"), detailMethod),
                 labeledField(message("route.explorer.detail.protocol"), detailProtocol),
-                labeledField(message("route.explorer.detail.path"), detailPath),
+                stackedField(message("route.explorer.detail.path"), detailPath),
                 labeledField(message("route.explorer.detail.module"), detailModule),
             )
-        registeredInRow = labeledField(message("route.explorer.detail.registeredIn"), detailRegisteredIn)
-        definitionRow = labeledField(message("route.explorer.detail.definition"), detailDefinition)
+        registeredInRow = stackedField(message("route.explorer.detail.registeredIn"), detailRegisteredIn)
+        definitionRow = stackedField(message("route.explorer.detail.definition"), detailDefinition)
         val registrationBody =
             formBody(
-                labeledField(message("route.explorer.detail.registration"), detailRegistration),
+                stackedField(message("route.explorer.detail.registration"), detailRegistration),
                 registeredInRow,
             )
         val implementationBody =
             formBody(
-                labeledField(handlerFieldLabel, detailHandler),
+                stackedField(handlerFieldLabel, detailHandler),
                 definitionRow,
             )
         attachmentsBlock = stackedField(message("route.explorer.detail.attachments"), detailAttachments)
 
         val actionRow =
-            JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(8), 0)).apply {
+            JPanel(WrapLayout(FlowLayout.LEFT, JBUI.scale(8), 0)).apply {
                 border = JBUI.Borders.emptyBottom(8)
                 for (link in listOf(jumpToSourceLink, copyUrlLink, copyCurlLink, generateHttpLink, openDebugFormLink)) {
                     link.autoHideOnDisable = true
@@ -172,23 +169,23 @@ class ArmeriaRouteDetailPanel(
         handlerFieldLabel.text = route.detailHandlerLabel
         detailMethod.text = route.methodLabel
         detailProtocol.text = route.protocol
-        detailPath.text = route.path
+        ArmeriaExplorerUi.setWrappingText(detailPath, route.path)
         detailModule.text = route.moduleName
-        setWrappingText(detailHandler, route.target, route.target)
+        ArmeriaExplorerUi.setWrappingText(detailHandler, route.target, route.target)
         setWrappingText(detailStatus, ArmeriaRouteDetailFormatter.statusLine(route))
         updateFileServiceRootStatus(route, generation)
         WriteIntentReadAction.run {
-            setWrappingText(detailRegistration, ArmeriaRouteDetailFormatter.registrationSummary(route))
+            ArmeriaExplorerUi.setWrappingText(detailRegistration, ArmeriaRouteDetailFormatter.registrationSummary(route))
             val registeredInHint = route.resolveRegisteredInHint()
-            setWrappingText(detailRegisteredIn, registeredInHint)
+            ArmeriaExplorerUi.setWrappingText(detailRegisteredIn, registeredInHint)
             registeredInRow.isVisible = registeredInHint.isNotEmpty()
 
             val definitionHint = route.resolveSourceHint()
-            setWrappingText(detailDefinition, definitionHint)
+            ArmeriaExplorerUi.setWrappingText(detailDefinition, definitionHint)
             definitionRow.isVisible = definitionHint.isNotEmpty()
 
             val attachmentsText = ArmeriaRouteDetailFormatter.attachmentsLine(route)
-            setWrappingText(detailAttachments, attachmentsText)
+            ArmeriaExplorerUi.setWrappingText(detailAttachments, attachmentsText)
             attachmentsBlock.isVisible = attachmentsText.isNotEmpty()
         }
     }
@@ -249,15 +246,15 @@ class ArmeriaRouteDetailPanel(
         currentRoute = null
         handlerFieldLabel.text = message("route.explorer.detail.handler")
         setWrappingText(detailStatus, "")
-        setWrappingText(detailRegistration, "")
-        setWrappingText(detailRegisteredIn, "")
+        ArmeriaExplorerUi.setWrappingText(detailRegistration, "")
+        ArmeriaExplorerUi.setWrappingText(detailRegisteredIn, "")
         detailMethod.text = ""
         detailProtocol.text = ""
-        detailPath.text = ""
+        ArmeriaExplorerUi.setWrappingText(detailPath, "")
         detailModule.text = ""
-        setWrappingText(detailHandler, "")
-        setWrappingText(detailDefinition, "")
-        setWrappingText(detailAttachments, "")
+        ArmeriaExplorerUi.setWrappingText(detailHandler, "")
+        ArmeriaExplorerUi.setWrappingText(detailDefinition, "")
+        ArmeriaExplorerUi.setWrappingText(detailAttachments, "")
         registeredInRow.isVisible = false
         definitionRow.isVisible = false
         attachmentsBlock.isVisible = false
@@ -296,26 +293,15 @@ class ArmeriaRouteDetailPanel(
     private fun stackedField(
         label: String,
         value: JComponent,
+    ): JPanel = stackedField(JBLabel(label), value)
+
+    private fun stackedField(
+        label: JBLabel,
+        value: JComponent,
     ): JPanel =
         JPanel(BorderLayout(0, JBUI.scale(4))).apply {
-            add(JBLabel(label), BorderLayout.NORTH)
+            add(label, BorderLayout.NORTH)
             add(value, BorderLayout.CENTER)
-        }
-
-    private fun wrappingValueArea(): JBTextArea =
-        JBTextArea().apply {
-            isEditable = false
-            isOpaque = false
-            lineWrap = true
-            wrapStyleWord = false
-            border = JBUI.Borders.empty()
-            font = UIManager.getFont("Label.font")
-            foreground = UIManager.getColor("Label.foreground")
-            caret =
-                object : DefaultCaret() {
-                    // Read-only values must not move the surrounding detail scroll position.
-                    override fun adjustVisibility(rect: Rectangle?) = Unit
-                }
         }
 
     private fun wrappingValueLabel(): JBLabel =
@@ -337,16 +323,6 @@ class ArmeriaRouteDetailPanel(
         }
         label.text = "<html><body width='${detailWrapWidth()}'>${escapeHtml(text)}</body></html>"
         label.toolTipText = toolTip?.takeIf { it.length > 80 } ?: text.takeIf { it.length > 80 }
-    }
-
-    private fun setWrappingText(
-        area: JBTextArea,
-        text: String,
-        toolTip: String? = null,
-    ) {
-        area.text = text
-        area.toolTipText = toolTip?.takeIf { it.length > 80 } ?: text.takeIf { it.length > 80 }
-        area.caretPosition = 0
     }
 
     private fun escapeHtml(text: String): String = StringUtil.escapeXmlEntities(text).replace("\n", "<br/>")

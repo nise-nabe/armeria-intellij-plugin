@@ -185,7 +185,7 @@ class ArmeriaClientExplorerPanel(
                 minimumSize = Dimension(JBUI.scale(300), 0)
             }
         val splitter =
-            OnePixelSplitter(true, 0.55f).apply {
+            OnePixelSplitter(true, 0.45f).apply {
                 firstComponent = listScrollPane
                 secondComponent = detailPanel
                 setHonorComponentsMinimumSize(false)
@@ -214,7 +214,7 @@ class ArmeriaClientExplorerPanel(
             val vertical = !horizontal
             if (splitter.orientation != vertical) {
                 splitter.orientation = vertical
-                splitter.proportion = if (horizontal) 0.65f else 0.55f
+                splitter.proportion = 0.45f
             }
             detailPanel.border = ArmeriaExplorerUi.detailAreaBorder(verticalSplit = vertical)
         }
