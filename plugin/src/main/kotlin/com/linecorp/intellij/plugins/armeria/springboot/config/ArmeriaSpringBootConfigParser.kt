@@ -1,5 +1,10 @@
 package com.linecorp.intellij.plugins.armeria.springboot.config
 
+import org.yaml.snakeyaml.Yaml
+import org.yaml.snakeyaml.nodes.MappingNode
+import org.yaml.snakeyaml.nodes.Node
+import org.yaml.snakeyaml.nodes.ScalarNode
+import org.yaml.snakeyaml.nodes.SequenceNode
 import java.io.StringReader
 import java.util.Properties
 
@@ -69,12 +74,58 @@ object ArmeriaSpringBootConfigParser {
             emptyMap()
         }
 
-    internal fun flattenYaml(text: String): Map<String, String> =
-        try {
+    internal fun flattenYaml(text: String): Map<String, String> {
+        flattenYamlWithSnakeYaml(text)?.let { return it }
+        return try {
             flattenYamlUnchecked(text)
         } catch (_: RuntimeException) {
             emptyMap()
         }
+    }
+
+    private fun flattenYamlWithSnakeYaml(text: String): Map<String, String>? =
+        try {
+            val result = linkedMapOf<String, String>()
+            for (document in Yaml().composeAll(StringReader(text))) {
+                flattenYamlNode(document, "", result)
+            }
+            result
+        } catch (_: RuntimeException) {
+            null
+        }
+
+    private fun flattenYamlNode(
+        node: Node?,
+        path: String,
+        result: MutableMap<String, String>,
+    ) {
+        when (node) {
+            is MappingNode -> {
+                for (tuple in node.value) {
+                    val keyText = (tuple.keyNode as? ScalarNode)?.value?.takeIf { it.isNotBlank() } ?: continue
+                    val childPath = if (path.isEmpty()) keyText else "$path.$keyText"
+                    flattenYamlNode(tuple.valueNode, childPath, result)
+                }
+            }
+
+            is SequenceNode -> {
+                for ((index, value) in node.value.withIndex()) {
+                    flattenYamlNode(value, "$path[$index]", result)
+                }
+            }
+
+            is ScalarNode -> {
+                val isEmptyNull = node.tag.value == "tag:yaml.org,2002:null" && node.value.isEmpty()
+                if (path.isNotEmpty() && !isEmptyNull) {
+                    putLast(result, path, node.value)
+                }
+            }
+
+            else -> {
+                Unit
+            }
+        }
+    }
 
     private fun flattenYamlUnchecked(text: String): Map<String, String> {
         val result = linkedMapOf<String, String>()

@@ -412,6 +412,17 @@ class ArmeriaGrpcRouteCollectorTest : ArmeriaFixtureTestBase() {
             """.trimIndent(),
         )
         myFixture.configureByText(
+            "other.proto",
+            """
+            syntax = "proto3";
+            package grpc.other;
+
+            service OtherService {
+              rpc Ping(PingRequest) returns (PingResponse);
+            }
+            """.trimIndent(),
+        )
+        myFixture.configureByText(
             "Main.java",
             """
             package example;
@@ -448,9 +459,12 @@ class ArmeriaGrpcRouteCollectorTest : ArmeriaFixtureTestBase() {
             )
         val grpcService = routes.single { it.path == "/grpc" }
         val hello = routes.single { it.path == "/grpc.hello.HelloService/Hello" }
+        val ping = routes.single { it.path == "/grpc.other.OtherService/Ping" }
 
+        assertEquals(listOf("HelloGrpcService"), grpcService.grpcServiceImplementationNames)
         assertTrue(grpcService.contentHints.contains(GrpcRouteHint.UNFRAMED))
         assertTrue(hello.contentHints.contains(GrpcRouteHint.UNFRAMED))
+        assertTrue(ping.contentHints.none { it == GrpcRouteHint.UNFRAMED })
     }
 
     fun testFramedGrpcServiceDoesNotAnnotateProtoRoutes() {
@@ -550,7 +564,7 @@ class ArmeriaGrpcRouteCollectorTest : ArmeriaFixtureTestBase() {
         assertTrue(grpcService.contentHints.contains(GrpcRouteHint.REFLECTION))
     }
 
-    fun testMixedFramedAndUnframedGrpcServicesDoNotAnnotateProtoRoutes() {
+    fun testMixedFramedAndUnframedGrpcServicesAnnotateOnlyMatchingProtoRoutes() {
         myFixture.configureByText(
             "hello.proto",
             """
@@ -620,7 +634,7 @@ class ArmeriaGrpcRouteCollectorTest : ArmeriaFixtureTestBase() {
         val hello = routes.single { it.path == "/grpc.hello.HelloService/Hello" }
         val ping = routes.single { it.path == "/grpc.other.OtherService/Ping" }
 
-        assertTrue(hello.contentHints.none { it == GrpcRouteHint.UNFRAMED })
+        assertTrue(hello.contentHints.contains(GrpcRouteHint.UNFRAMED))
         assertTrue(ping.contentHints.none { it == GrpcRouteHint.UNFRAMED })
     }
 }
