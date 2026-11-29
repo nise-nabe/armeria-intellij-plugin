@@ -12,6 +12,7 @@ import com.intellij.microservices.url.UrlTargetInfo
 import com.intellij.navigation.ItemPresentation
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.DataSink
+import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.IndexNotReadyException
 import com.intellij.openapi.project.Project
@@ -118,7 +119,9 @@ class ArmeriaEndpointsProvider : EndpointsUrlTargetProvider<ArmeriaEndpointGroup
         group: ArmeriaEndpointGroup,
         endpoint: ArmeriaRoute,
     ) {
-        sink.lazy(CommonDataKeys.PSI_ELEMENT) { endpoint.pointer.element }
+        sink.lazy(CommonDataKeys.PSI_ELEMENT) {
+            ReadAction.computeBlocking<PsiElement?, RuntimeException> { endpoint.pointer.element }
+        }
         sink[EndpointsProvider.URL_TARGET_INFO] = getUrlTargetInfo(group, endpoint)
     }
 
