@@ -59,10 +59,10 @@ Secrets when the GitHub App token lacks required scopes.
 
 ### Plugin releases
 
-GitHub Releases distribution is documented in `.agents/skills/release/SKILL.md`. Version lives in
+GitHub Releases distribution is documented in `.agents/skills/plugin-release/SKILL.md`. Version lives in
 `gradle.properties` (`pluginVersion`); changelog in `plugin/CHANGELOG.md`. There is no automated
 release workflow — tag and publish with `gh release create` after merging a version-bump PR to
-`main` (no built-in release tool; see `release` skill).
+`main` (no built-in release tool; see `plugin-release` skill).
 
 ### Build, test, lint
 

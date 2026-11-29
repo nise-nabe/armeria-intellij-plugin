@@ -56,7 +56,7 @@ There is **no** built-in tool for these operations today:
 | Fetch review threads / inline comment metadata | `gh api graphql` (see `pr-review-response` skill) |
 | Fetch PR branch metadata (no review threads) | `gh pr view --json headRefName,baseRefName,title` |
 | CI failure logs (run/job ID from check URLs) | `gh run view <run-id> --log-failed` or `gh run view --job <job-id> --log-failed` |
-| Create a GitHub Release with assets | `gh release create` (see `release` skill) |
+| Create a GitHub Release with assets | `gh release create` (see `plugin-release` skill) |
 
 Before calling `gh` for the above:
 
