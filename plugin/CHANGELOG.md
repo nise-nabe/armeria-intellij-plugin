@@ -8,11 +8,15 @@
 
 ### Changed
 
+- Register Endpoints tool window contributions only when the Endpoints plugin is enabled.
+
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+
+- Avoid read-action threading errors when Endpoints rows provide PSI data.
 
 ### Security
 
