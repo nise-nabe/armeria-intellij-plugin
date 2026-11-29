@@ -11,6 +11,9 @@ dependencies:
     - git: nise-nabe/gradle-tapi-mcp-server
       path: plugins/gradle-tapi-mcp
       ref: main
+    - git: nise-nabe/agent-workflows
+      path: plugins/agent-workflows
+      ref: main
   mcp:
     - name: gradle
       registry: false
