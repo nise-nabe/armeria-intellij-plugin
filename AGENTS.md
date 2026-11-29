@@ -9,11 +9,11 @@ IntelliJ Platform plugin for Armeria. Gradle multi-project build (`build-logic`,
 - Canonical skills live in `.apm/skills/`; generated copies live in `.agents/skills/` and are committed so Cursor, GitHub Copilot, and Devin can load them from the checkout. Devin is served by the shared `.agents/skills/` layout rather than a separate APM target.
 - Edit skills only under `.apm/skills/`. Do not edit generated `.agents/skills/` copies directly. After editing, run `apm install` and commit `apm.lock.yaml` plus every generated file.
 - The external `gradle-tapi-mcp` Agent Plugin is declared in `apm.yml` and deployed to `.agents/plugins/gradle-tapi-mcp/` for GitHub Copilot. Cursor uses the generated `.cursor/mcp.json` entry, which launches the same external plugin script. Devin uses the matching plugin from `nise-nabe/gradle-tapi-mcp-server#plugins/gradle-tapi-mcp`. Do not edit generated files directly.
-- APM v0.39.1 is installed by `bash .github/scripts/install-apm.sh`. Validate changes with `apm install --frozen` and `apm audit --ci`.
+- APM v0.39.1 is installed by `bash .github/scripts/install-apm.sh`. Validate changes with `apm install --frozen` and `apm audit --ci`. In Devin sessions, prefix those commands with `GIT_CONFIG_GLOBAL=/dev/null` if APM rejects the session's GitHub `insteadOf` rewrite; the external Gradle plugin repository is public.
 
 ### Prerequisites
 
-- **Cursor Cloud setup**: `mise.toml` pins Java 25 and defines the `cloud:install` task (gh CLI setup and IntelliJ Platform warm). `.cursor/install.sh` bootstraps mise when needed, installs the Gradle MCP JAR first (no Java dependency), then runs `mise run cloud:install`. Locally, reproduce the same steps with `mise run cloud:install` after `mise install`.
+- **Cursor Cloud setup**: `mise.toml` pins Java 25 and defines the `cloud:install` task (gh CLI setup and IntelliJ Platform warm). `.cursor/install.sh` bootstraps mise when needed, installs the APM CLI first (no Java dependency), then runs `mise run cloud:install`. Locally, reproduce the same steps with `mise run cloud:install` after `mise install`.
 - **Gradle daemon JVM**: Adoptium 25 (pinned in `gradle/gradle-daemon-jvm.properties`; Foojay resolver downloads it). The running daemon may report a different Java until it restarts and applies the pin — see `gradle_get_build_environment`.
 - **Compile toolchain**: Java 21 JetBrains (configured in `build-logic/src/main/kotlin/com.linecorp.intellij.platform-plugin.gradle.kts` and inherited by `plugin/`).
 - Gradle wrapper (`./gradlew`) remains available as a **fallback** when MCP is unavailable.
