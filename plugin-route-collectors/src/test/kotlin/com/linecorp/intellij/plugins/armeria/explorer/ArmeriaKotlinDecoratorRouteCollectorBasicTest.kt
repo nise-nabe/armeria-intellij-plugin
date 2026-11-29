@@ -200,6 +200,89 @@ class ArmeriaKotlinDecoratorRouteCollectorBasicTest : ArmeriaFixtureTestBase() {
         assertEquals(listOf("Athenz (action: write, resource: users)"), serviceRoute.decorators)
     }
 
+    fun testCollectAthenzDecoratorUsesRepeatedReferencesInReassignedConcatenation() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            import com.linecorp.armeria.server.Server
+            import com.linecorp.armeria.server.athenz.AthenzService
+
+            fun main() {
+                var actionPart = "rea"
+                var action = "initial-action"
+                actionPart = "ad"
+                action = "re" + actionPart + actionPart
+                Server.builder()
+                    .decorator(
+                        AthenzService.builder(null)
+                            .action(action)
+                            .resource("users")
+                            .newDecorator(),
+                    )
+                    .service("/api", HelloService())
+                    .build()
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass(
+            """
+            package example;
+
+            public class HelloService {
+            }
+            """.trimIndent(),
+        )
+
+        val routes = ArmeriaRouteCollector.collect(project)
+
+        val serviceRoute = routes.firstOrNull { it.path == "/api" && it.routeMatch == RouteMatch.SERVICE }
+        kotlinAssertNotNull(serviceRoute)
+        assertEquals(listOf("Athenz (action: readad, resource: users)"), serviceRoute.decorators)
+    }
+
+    fun testCollectAthenzDecoratorIgnoresApplyScopeAfterNewDecorator() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            import com.linecorp.armeria.server.Server
+            import com.linecorp.armeria.server.athenz.AthenzService
+
+            fun main() {
+                Server.builder()
+                    .decorator(
+                        AthenzService.builder(null)
+                            .action("read")
+                            .resource("users")
+                            .newDecorator()
+                            .apply {
+                                action("write")
+                            },
+                    )
+                    .service("/api", HelloService())
+                    .build()
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass(
+            """
+            package example;
+
+            public class HelloService {
+            }
+            """.trimIndent(),
+        )
+
+        val routes = ArmeriaRouteCollector.collect(project)
+
+        val serviceRoute = routes.firstOrNull { it.path == "/api" && it.routeMatch == RouteMatch.SERVICE }
+        kotlinAssertNotNull(serviceRoute)
+        assertEquals(listOf("Athenz (action: read, resource: users)"), serviceRoute.decorators)
+    }
+
     fun testCollectAthenzDecoratorWithHeaderResourceProvider() {
         myFixture.configureByText(
             "Main.kt",

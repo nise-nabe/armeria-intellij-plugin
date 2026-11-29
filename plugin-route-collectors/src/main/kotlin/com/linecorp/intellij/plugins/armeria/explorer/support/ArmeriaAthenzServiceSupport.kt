@@ -1,7 +1,9 @@
 package com.linecorp.intellij.plugins.armeria.explorer.support
 
 import com.intellij.psi.JavaRecursiveElementWalkingVisitor
+import com.intellij.psi.JavaTokenType
 import com.intellij.psi.PsiAssignmentExpression
+import com.intellij.psi.PsiBinaryExpression
 import com.intellij.psi.PsiExpression
 import com.intellij.psi.PsiMethodCallExpression
 import com.intellij.psi.PsiModifier
@@ -192,6 +194,11 @@ object ArmeriaAthenzServiceSupport {
         visitedVariables: MutableSet<PsiVariable>,
     ): String? {
         val unwrapped = unwrap(expression)
+        if (unwrapped is PsiBinaryExpression && unwrapped.operationTokenType == JavaTokenType.PLUS) {
+            val left = extractJavaStringValue(unwrapped.lOperand, visitedVariables.toMutableSet())
+            val right = unwrapped.rOperand?.let { extractJavaStringValue(it, visitedVariables.toMutableSet()) }
+            return if (left != null && right != null) left + right else null
+        }
         if (unwrapped is PsiReferenceExpression) {
             val variable = unwrapped.resolve() as? PsiVariable
             if (variable != null && visitedVariables.add(variable)) {

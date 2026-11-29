@@ -30,7 +30,7 @@ object ArmeriaKotlinAthenzServiceSupport {
                 ArmeriaKotlinExpressionSupport.resolveCallName(call) == "builder" && isAthenzServiceBuilder(call)
             } ?: return null
         val externalMutations = collectBuilderMutations(builderCall, terminalCall)
-        val scopedMutations = collectScopedBuilderMutations(chain)
+        val scopedMutations = collectScopedBuilderMutations(chain, terminalCall)
         val actionCall = latestMutation(chain, externalMutations["action"], scopedMutations["action"], "action", builderCall)
         val resourceCall = latestMutation(chain, externalMutations["resource"], scopedMutations["resource"], "resource", builderCall)
         val resourceProviderCall =
@@ -190,11 +190,16 @@ object ArmeriaKotlinAthenzServiceSupport {
         return false
     }
 
-    private fun collectScopedBuilderMutations(chain: List<KtCallExpression>): Map<String, KtCallExpression> {
+    private fun collectScopedBuilderMutations(
+        chain: List<KtCallExpression>,
+        terminalCall: KtCallExpression,
+    ): Map<String, KtCallExpression> {
         val mutations = mutableMapOf<String, KtCallExpression>()
         chain
-            .filter { ArmeriaKotlinExpressionSupport.resolveCallName(it) in IMPLICIT_RECEIVER_SCOPE_METHODS }
-            .forEach { scopeCall ->
+            .filter {
+                ArmeriaKotlinExpressionSupport.resolveCallName(it) in IMPLICIT_RECEIVER_SCOPE_METHODS &&
+                    it.textRange.endOffset <= terminalCall.textRange.startOffset
+            }.forEach { scopeCall ->
                 val lambda = scopeLambda(scopeCall) ?: return@forEach
                 lambda.bodyExpression?.accept(
                     object : KtTreeVisitorVoid() {
@@ -242,8 +247,8 @@ object ArmeriaKotlinAthenzServiceSupport {
     ): String? {
         val unwrapped = unwrap(expression)
         if (unwrapped is KtBinaryExpression && unwrapped.operationToken == KtTokens.PLUS) {
-            val left = unwrapped.left?.let { extractKotlinStringValue(it, visitedTargets) }
-            val right = unwrapped.right?.let { extractKotlinStringValue(it, visitedTargets) }
+            val left = unwrapped.left?.let { extractKotlinStringValue(it, visitedTargets.toMutableSet()) }
+            val right = unwrapped.right?.let { extractKotlinStringValue(it, visitedTargets.toMutableSet()) }
             return if (left != null && right != null) left + right else null
         }
         if (unwrapped is KtNameReferenceExpression || unwrapped is KtDotQualifiedExpression) {
