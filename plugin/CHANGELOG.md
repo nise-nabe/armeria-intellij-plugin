@@ -4,6 +4,8 @@
 
 ### Added
 
+- Route Explorer labels Armeria `AthenzService` decorators with their static action/resource or resource provider, includes decorator metadata in route search, and reports Java/Kotlin Athenz decorator builders missing an action or resource.
+
 ### Changed
 
 ### Deprecated

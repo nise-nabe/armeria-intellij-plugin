@@ -428,6 +428,55 @@ fun JavaCodeInsightTestFixture.registerAthenzStubs() {
         """
         package com.linecorp.armeria.server.athenz;
 
+        public final class AthenzService {
+            public static AthenzServiceBuilder builder(Object ztsBaseClient) {
+                return null;
+            }
+        }
+        """.trimIndent(),
+    )
+    this.addClass(
+        """
+        package com.linecorp.armeria.server.athenz;
+
+        public final class AthenzServiceBuilder {
+            public AthenzServiceBuilder action(String action) {
+                return this;
+            }
+
+            public AthenzServiceBuilder resource(String resource) {
+                return this;
+            }
+
+            public AthenzServiceBuilder resourceProvider(Object resourceProvider) {
+                return this;
+            }
+
+            public Object newDecorator() {
+                return null;
+            }
+        }
+        """.trimIndent(),
+    )
+    this.addClass(
+        """
+        package com.linecorp.armeria.server.athenz;
+
+        public final class AthenzResourceProvider {
+            public static Object ofPath() {
+                return null;
+            }
+
+            public static Object ofHeader(String header) {
+                return null;
+            }
+        }
+        """.trimIndent(),
+    )
+    this.addClass(
+        """
+        package com.linecorp.armeria.server.athenz;
+
         public final class AthenzServiceDecoratorFactory {
         }
         """.trimIndent(),
