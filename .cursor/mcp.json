@@ -4,7 +4,7 @@
       "type": "stdio",
       "command": "bash",
       "args": [
-        ".github/scripts/gradle-mcp-server.sh"
+        ".agents/plugins/gradle-tapi-mcp/scripts/run-mcp.sh"
       ]
     }
   }

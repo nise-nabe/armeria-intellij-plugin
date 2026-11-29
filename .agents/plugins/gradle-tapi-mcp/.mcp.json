@@ -3,9 +3,7 @@
     "gradle": {
       "type": "stdio",
       "command": "bash",
-      "args": [
-        ".github/scripts/gradle-mcp-server.sh"
-      ]
+      "args": ["${PLUGIN_ROOT}/scripts/run-mcp.sh"]
     }
   }
 }
