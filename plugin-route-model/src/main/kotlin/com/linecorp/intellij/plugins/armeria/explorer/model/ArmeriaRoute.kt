@@ -42,6 +42,8 @@ data class ArmeriaRoute(
     val protocolType: RouteProtocol? = null,
     /** True when the source pattern used Armeria's explicit `exact:` prefix, making variable-shaped text literal. */
     val explicitExactPath: Boolean = false,
+    /** Implementation class simple names found on a `GrpcService` builder registration. */
+    val grpcServiceImplementationNames: List<String> = emptyList(),
 ) {
     fun resolveSourceHint(): String {
         val element = pointer.element ?: return ""
@@ -184,6 +186,7 @@ data class ArmeriaRoute(
             fileServiceRoot: FileServiceRoot? = null,
             protocolType: RouteProtocol? = null,
             explicitExactPath: Boolean = false,
+            grpcServiceImplementationNames: List<String> = emptyList(),
         ): ArmeriaRoute =
             ArmeriaRoute(
                 protocol = protocol,
@@ -212,6 +215,7 @@ data class ArmeriaRoute(
                 fileServiceRoot = fileServiceRoot,
                 protocolType = protocolType,
                 explicitExactPath = explicitExactPath,
+                grpcServiceImplementationNames = grpcServiceImplementationNames,
             )
 
         fun createRuntime(

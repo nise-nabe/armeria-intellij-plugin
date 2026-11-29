@@ -61,11 +61,20 @@ internal object ArmeriaKotlinGrpcServiceOptionsSupport {
             return PartialOptions(unframed = kotlinUnframedEnabled(call))
         }
         if (methodName in ArmeriaGrpcServiceOptionsSupport.ADD_SERVICE_METHODS) {
-            val reflection =
-                call.valueArguments
-                    .mapNotNull { it.getArgumentExpression() }
-                    .any(::kotlinLooksLikeReflection)
-            return PartialOptions(reflection = reflection)
+            val arguments = call.valueArguments.mapNotNull { it.getArgumentExpression() }
+            val reflection = arguments.any(::kotlinLooksLikeReflection)
+            return PartialOptions(
+                reflection = reflection,
+                implementationNames = arguments.mapNotNull(::kotlinImplementationSimpleName),
+            )
+        }
+        if (methodName == "builder") {
+            return PartialOptions(
+                implementationNames =
+                    call.valueArguments
+                        .mapNotNull { it.getArgumentExpression() }
+                        .mapNotNull(::kotlinImplementationSimpleName),
+            )
         }
         return PartialOptions()
     }
@@ -78,6 +87,16 @@ internal object ArmeriaKotlinGrpcServiceOptionsSupport {
             "false" -> false
             else -> true
         }
+    }
+
+    private fun kotlinImplementationSimpleName(expression: KtExpression): String? {
+        val unwrapped = ArmeriaKotlinExpressionSupport.unwrapKotlinExpression(expression) ?: expression
+        val simpleName =
+            unwrapped.text
+                .substringBefore('(')
+                .substringAfterLast('.')
+                .trim()
+        return simpleName.takeIf { it.firstOrNull()?.isUpperCase() == true }
     }
 
     private fun kotlinLooksLikeReflection(expression: KtExpression): Boolean {
