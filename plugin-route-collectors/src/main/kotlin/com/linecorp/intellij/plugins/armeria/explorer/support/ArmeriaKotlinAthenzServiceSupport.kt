@@ -273,7 +273,7 @@ object ArmeriaKotlinAthenzServiceSupport {
                     val receiver = receiverForCall(current)
                     if (receiver == null) {
                         val callName = ArmeriaKotlinExpressionSupport.resolveCallName(current)
-                        return callName in IMPLICIT_RECEIVER_SCOPE_METHODS ||
+                        return isTransparentImplicitScope(current) ||
                             (callName in MUTATION_METHODS && isAthenzBuilderMutation(current))
                     }
                     current = unwrap(receiver)
@@ -290,6 +290,25 @@ object ArmeriaKotlinAthenzServiceSupport {
         }
         return false
     }
+
+    private fun isTransparentImplicitScope(call: KtCallExpression): Boolean =
+        when (ArmeriaKotlinExpressionSupport.resolveCallName(call)) {
+            "apply" -> {
+                true
+            }
+
+            "run" -> {
+                scopeLambda(call)
+                    ?.bodyExpression
+                    ?.statements
+                    ?.lastOrNull()
+                    ?.let(::isImplicitReceiverChain) == true
+            }
+
+            else -> {
+                false
+            }
+        }
 
     private fun extractKotlinStringValue(
         expression: KtExpression,
