@@ -102,3 +102,11 @@ gradle-app.setting
 .project
 # JDT-specific (Eclipse Java Development Tools)
 .classpath
+
+# APM dependencies
+apm_modules/
+
+# APM generated deployments
+.agents/
+.cursor/mcp.json
+.github/copilot/settings.json

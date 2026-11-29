@@ -43,9 +43,11 @@ ensure_mise
 export PATH="${HOME}/.local/bin:${PATH}"
 eval "$(mise activate bash)"
 
-# MCP JAR has no Java dependency; install before mise-managed Java so a transient
-# Java download failure does not block Gradle MCP setup.
-bash "${repo_root}/.github/scripts/install-gradle-tapi-mcp.sh"
+# APM has no Java dependency; install it before mise-managed Java so a transient
+# Java download failure does not block agent tooling setup. The Gradle MCP plugin
+# downloads its own release JAR lazily when the MCP server starts.
+bash "${repo_root}/.github/scripts/install-apm.sh"
+"${HOME}/.local/bin/apm" install --frozen
 
 mise run cloud:install
 ensure_mise_activate_in_shell

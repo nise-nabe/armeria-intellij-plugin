@@ -1,0 +1,264 @@
+lockfile_version: '4'
+apm_version: 0.39.1
+manifest_targets:
+- copilot
+- cursor
+dependencies:
+- repo_url: nise-nabe/gradle-tapi-mcp-server
+  name: gradle-tapi-mcp
+  host: github.com
+  resolved_commit: 6bea3276b1599ce4475002f28be410f6a6975d42
+  resolved_ref: main
+  version: 0.16.1
+  virtual_path: plugins/gradle-tapi-mcp
+  is_virtual: true
+  package_type: agent_plugin
+  content_hash: sha256:ed8b5f302c5fd0175bb79e46cad0f92689038b98ee3ca80c996d9dd27f742913
+  native_plugin:
+    name: gradle-tapi-mcp
+    root: .agents/plugins/gradle-tapi-mcp
+    fingerprint: sha256:ed8b5f302c5fd0175bb79e46cad0f92689038b98ee3ca80c996d9dd27f742913
+    marketplace:
+      name: apm-p-3897ae30
+      path: ./.agents/plugins
+  native_declared:
+  - copilot
+deployments:
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/armeria-documentation-research
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/armeria-documentation-research/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:1d9ed9f38d335516394b665babc79ab886db8110972799d47fb3f0ef09a6a827
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/armeria-route-psi-analysis
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/armeria-route-psi-analysis/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:2712b11ed6944ed555c19dcf3cccfb2b0ba39b3d84b4ecc9b8416e263b711fbe
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/cloud-github
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/cloud-github/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:2461f151ff01817a40925c946c3fca2528cbb146dd872b08af64912a4836fabf
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/copilot-review-preflight
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/copilot-review-preflight/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:118787b07642ed59650349a9d3e6054cb5ed2ee84094c3b11918f7a6648c19dc
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/intellij-armeria-plugin
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/intellij-armeria-plugin/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:3a8451c4162a5866f24e495f09f0cd84878366a8836ef0df940f8d5df7551934
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/issue-to-pr
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/issue-to-pr/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:6af75caacfadb5b2ac61dcdd71170eb82aa507a50def6006b01c416ab7cb6446
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pr-review-response
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pr-review-response/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:45401e73612f897575a8a89752440e0b4890cda856e93bbc255a91fcd8fdc6bf
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/release
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/release/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:c805a992565e18a5e86f10e63a8303c6bc2b8fc9b7ea13ef5bf009c698e3a4d7
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/thermo-nuclear-review
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/thermo-nuclear-review/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:7e720a0171d86b1a8538f425a12e4c39e5bfeff19eda8de859ea9f95686ac3fd
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/workflow-router
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/workflow-router/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:f963f69ceda405749584610f05ef0bd2042ba60aea04b50b406ed1ecb7aacc8b
+- kind: uri
+  target: mcp
+  value: gradle
+  runtime: cursor
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:ea406d8155e18c789f1058b05d39d5ccee70c416a6feefaecffdefed3cd4ad80
+mcp_servers:
+- gradle
+mcp_configs:
+  gradle:
+    name: gradle
+    transport: stdio
+    args:
+    - .agents/plugins/gradle-tapi-mcp/scripts/run-mcp.sh
+    registry: false
+    tools:
+    - '*'
+    command: bash
+    targets:
+    - cursor
+mcp_target_servers:
+  cursor:
+  - gradle
+local_deployed_files:
+- .agents/skills/armeria-documentation-research
+- .agents/skills/armeria-documentation-research/SKILL.md
+- .agents/skills/armeria-route-psi-analysis
+- .agents/skills/armeria-route-psi-analysis/SKILL.md
+- .agents/skills/cloud-github
+- .agents/skills/cloud-github/SKILL.md
+- .agents/skills/copilot-review-preflight
+- .agents/skills/copilot-review-preflight/SKILL.md
+- .agents/skills/intellij-armeria-plugin
+- .agents/skills/intellij-armeria-plugin/SKILL.md
+- .agents/skills/issue-to-pr
+- .agents/skills/issue-to-pr/SKILL.md
+- .agents/skills/pr-review-response
+- .agents/skills/pr-review-response/SKILL.md
+- .agents/skills/release
+- .agents/skills/release/SKILL.md
+- .agents/skills/thermo-nuclear-review
+- .agents/skills/thermo-nuclear-review/SKILL.md
+- .agents/skills/workflow-router
+- .agents/skills/workflow-router/SKILL.md
+local_deployed_file_hashes:
+  .agents/skills/armeria-documentation-research/SKILL.md: sha256:1d9ed9f38d335516394b665babc79ab886db8110972799d47fb3f0ef09a6a827
+  .agents/skills/armeria-route-psi-analysis/SKILL.md: sha256:2712b11ed6944ed555c19dcf3cccfb2b0ba39b3d84b4ecc9b8416e263b711fbe
+  .agents/skills/cloud-github/SKILL.md: sha256:2461f151ff01817a40925c946c3fca2528cbb146dd872b08af64912a4836fabf
+  .agents/skills/copilot-review-preflight/SKILL.md: sha256:118787b07642ed59650349a9d3e6054cb5ed2ee84094c3b11918f7a6648c19dc
+  .agents/skills/intellij-armeria-plugin/SKILL.md: sha256:3a8451c4162a5866f24e495f09f0cd84878366a8836ef0df940f8d5df7551934
+  .agents/skills/issue-to-pr/SKILL.md: sha256:6af75caacfadb5b2ac61dcdd71170eb82aa507a50def6006b01c416ab7cb6446
+  .agents/skills/pr-review-response/SKILL.md: sha256:45401e73612f897575a8a89752440e0b4890cda856e93bbc255a91fcd8fdc6bf
+  .agents/skills/release/SKILL.md: sha256:c805a992565e18a5e86f10e63a8303c6bc2b8fc9b7ea13ef5bf009c698e3a4d7
+  .agents/skills/thermo-nuclear-review/SKILL.md: sha256:7e720a0171d86b1a8538f425a12e4c39e5bfeff19eda8de859ea9f95686ac3fd
+  .agents/skills/workflow-router/SKILL.md: sha256:f963f69ceda405749584610f05ef0bd2042ba60aea04b50b406ed1ecb7aacc8b

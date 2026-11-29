@@ -1,0 +1,21 @@
+name: armeria-intellij-plugin
+version: 0.1.0
+description: Agent primitives for the Armeria IntelliJ plugin repository
+includes: auto
+# Devin reads the shared .agents/skills deployment produced by the copilot/cursor targets.
+targets: [copilot, cursor]
+dependencies:
+  apm:
+    # Copilot loads this Agent Plugin natively. Cursor cannot load Agent Plugins,
+    # so the MCP entry below targets Cursor and launches the committed plugin copy.
+    - git: nise-nabe/gradle-tapi-mcp-server
+      path: plugins/gradle-tapi-mcp
+      ref: main
+  mcp:
+    - name: gradle
+      registry: false
+      transport: stdio
+      command: bash
+      args: [.agents/plugins/gradle-tapi-mcp/scripts/run-mcp.sh]
+      tools: ['*']
+      targets: [cursor]

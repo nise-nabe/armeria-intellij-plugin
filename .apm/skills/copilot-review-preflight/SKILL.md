@@ -113,11 +113,11 @@ final pass before requesting review.
 
 - [ ] Invoke new shell scripts via `bash path/to/script.sh`, not relying on executable bit
 - [ ] Installer scripts preflight required tools (`unzip`, `curl`) with clear errors
-- [ ] Gradle MCP docs match the pinned server version in `install-gradle-tapi-mcp.sh`
+- [ ] Gradle MCP docs match the external `gradle-tapi-mcp` plugin version locked in `apm.lock.yaml`
 - [ ] Gradle MCP failures: re-poll the **same** `buildId` with `includeProblems` / `includeTestDetails` (read default `problems` first); selected `:plugin` tests use `gradle_run_tests` with `taskPath` + selectors (v0.16.1)
 - [ ] Avoid environment-specific assertions (`DISPLAY=:1`) in durable docs — phrase as sandbox-relative
-- [ ] MCP config uses `stdio` transport; repo root derived from script path, not fragile `pwd`
-- [ ] When editing a skill that also lives under `.github/skills/`, update **both** copies (GitHub Copilot agents load `.github/skills/…`)
+- [ ] MCP config uses `stdio` transport; Cursor launches the external plugin script from the bootstrap-generated `.agents/plugins` deployment
+- [ ] Edit skills only in canonical `.apm/skills/`; regenerate `.agents/skills/` with `apm install`, do not edit generated copies directly, and do not commit generated deployments
 - [ ] PR description is a feature summary (not a "review fixes" changelog) per `pr-description-format.mdc`
 
 ## Top recurring Copilot themes (frequency)
@@ -156,7 +156,7 @@ When `git diff --cached --name-only -- '*.kt' '*.kts' '.editorconfig'` is non-em
 2. **Commit implementation** on the feature branch (thermo diffs use `origin/<base>...HEAD`).
 3. Run compile/tests via Gradle MCP when Kotlin/plugin code changed (see `gradle-tapi-mcp`).
    Docs-only changes may skip Gradle.
-4. Run `.cursor/skills/thermo-nuclear-review/SKILL.md` self-verification (Phases 1–5) before
+4. Run `thermo-nuclear-review` self-verification (Phases 1–5) before
    the first push / `create_pr` — mandatory even when Gradle was skipped.
 5. Scan the diff for `expression.text`, hard-coded `"` strings in UI code (including
    documentation maps), Kotlin imports in shared collectors, tool windows registered only
