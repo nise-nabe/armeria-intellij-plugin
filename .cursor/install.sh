@@ -47,6 +47,7 @@ eval "$(mise activate bash)"
 # Java download failure does not block agent tooling setup. The Gradle MCP plugin
 # downloads its own release JAR lazily when the MCP server starts.
 bash "${repo_root}/.github/scripts/install-apm.sh"
+"${HOME}/.local/bin/apm" install --frozen
 
 mise run cloud:install
 ensure_mise_activate_in_shell
