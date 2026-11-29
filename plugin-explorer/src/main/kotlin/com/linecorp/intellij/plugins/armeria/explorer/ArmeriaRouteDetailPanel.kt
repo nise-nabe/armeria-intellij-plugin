@@ -10,6 +10,7 @@ import com.intellij.openapi.util.text.StringUtil
 import com.intellij.ui.TitledSeparator
 import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBLabel
+import com.intellij.ui.components.JBTextArea
 import com.intellij.util.concurrency.AppExecutorUtil
 import com.intellij.util.ui.FormBuilder
 import com.intellij.util.ui.JBUI
@@ -27,6 +28,7 @@ import java.awt.FlowLayout
 import java.awt.datatransfer.StringSelection
 import javax.swing.JComponent
 import javax.swing.JPanel
+import javax.swing.UIManager
 
 /**
  * Structured detail view for a single selected [ArmeriaRoute].
@@ -98,7 +100,7 @@ class ArmeriaRouteDetailPanel(
     private val detailRegisteredIn = wrappingValueLabel()
     private val detailHandler = wrappingValueLabel()
     private val detailDefinition = wrappingValueLabel()
-    private val detailAttachments = wrappingValueLabel()
+    private val detailAttachments = wrappingValueArea()
     private val handlerFieldLabel = JBLabel(message("route.explorer.detail.handler"))
 
     private val registeredInRow: JPanel
@@ -298,6 +300,17 @@ class ArmeriaRouteDetailPanel(
             add(value, BorderLayout.CENTER)
         }
 
+    private fun wrappingValueArea(): JBTextArea =
+        JBTextArea().apply {
+            isEditable = false
+            isOpaque = false
+            lineWrap = true
+            wrapStyleWord = false
+            border = JBUI.Borders.empty()
+            font = UIManager.getFont("Label.font")
+            foreground = UIManager.getColor("Label.foreground")
+        }
+
     private fun wrappingValueLabel(): JBLabel =
         JBLabel().apply {
             putClientProperty("html.disable", false)
@@ -317,6 +330,16 @@ class ArmeriaRouteDetailPanel(
         }
         label.text = "<html><body width='${detailWrapWidth()}'>${escapeHtml(text)}</body></html>"
         label.toolTipText = toolTip?.takeIf { it.length > 80 } ?: text.takeIf { it.length > 80 }
+    }
+
+    private fun setWrappingText(
+        area: JBTextArea,
+        text: String,
+        toolTip: String? = null,
+    ) {
+        area.text = text
+        area.toolTipText = toolTip?.takeIf { it.length > 80 } ?: text.takeIf { it.length > 80 }
+        area.caretPosition = 0
     }
 
     private fun escapeHtml(text: String): String = StringUtil.escapeXmlEntities(text).replace("\n", "<br/>")

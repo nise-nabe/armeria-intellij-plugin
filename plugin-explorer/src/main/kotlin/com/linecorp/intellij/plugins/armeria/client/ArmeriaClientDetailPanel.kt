@@ -4,6 +4,7 @@ import com.intellij.openapi.util.text.StringUtil
 import com.intellij.ui.TitledSeparator
 import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBLabel
+import com.intellij.ui.components.JBTextArea
 import com.intellij.util.ui.FormBuilder
 import com.intellij.util.ui.JBUI
 import com.linecorp.intellij.plugins.armeria.message
@@ -11,6 +12,7 @@ import java.awt.BorderLayout
 import java.awt.FlowLayout
 import javax.swing.JComponent
 import javax.swing.JPanel
+import javax.swing.UIManager
 
 class ArmeriaClientDetailPanel(
     private val openMatchingRoute: (ArmeriaClientEndpoint) -> Unit = {},
@@ -29,7 +31,7 @@ class ArmeriaClientDetailPanel(
     private val detailModule = JBLabel()
     private val detailTransport = JBLabel()
     private val detailEndpointGroup = wrappingValueLabel()
-    private val detailDecorators = wrappingValueLabel()
+    private val detailDecorators = wrappingValueArea()
 
     private val httpMethodRow: JPanel
     private val requestPathRow: JPanel
@@ -163,6 +165,17 @@ class ArmeriaClientDetailPanel(
             add(value, BorderLayout.CENTER)
         }
 
+    private fun wrappingValueArea(): JBTextArea =
+        JBTextArea().apply {
+            isEditable = false
+            isOpaque = false
+            lineWrap = true
+            wrapStyleWord = false
+            border = JBUI.Borders.empty()
+            font = UIManager.getFont("Label.font")
+            foreground = UIManager.getColor("Label.foreground")
+        }
+
     private fun wrappingValueLabel(): JBLabel =
         JBLabel().apply {
             putClientProperty("html.disable", false)
@@ -181,6 +194,15 @@ class ArmeriaClientDetailPanel(
         }
         label.text = "<html><body width='${detailWrapWidth()}'>${escapeHtml(text)}</body></html>"
         label.toolTipText = text.takeIf { it.length > 80 }
+    }
+
+    private fun setWrappingText(
+        area: JBTextArea,
+        text: String,
+    ) {
+        area.text = text
+        area.toolTipText = text.takeIf { it.length > 80 }
+        area.caretPosition = 0
     }
 
     private fun escapeHtml(text: String): String = StringUtil.escapeXmlEntities(text).replace("\n", "<br/>")
