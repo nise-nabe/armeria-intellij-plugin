@@ -133,14 +133,17 @@ object ArmeriaKotlinAthenzServiceSupport {
             object : KtTreeVisitorVoid() {
                 override fun visitCallExpression(expression: KtCallExpression) {
                     val methodName = ArmeriaKotlinExpressionSupport.resolveCallName(expression)
-                    if (methodName != null &&
-                        methodName in MUTATION_METHODS &&
-                        expression.textRange.endOffset <= terminalOffset &&
-                        isCallOnBuilderProperty(expression, builderProperties)
-                    ) {
-                        val current = mutations[methodName]
-                        if (current == null || current.textRange.endOffset < expression.textRange.endOffset) {
-                            mutations[methodName] = expression
+                    if (methodName != null && expression.textRange.endOffset <= terminalOffset) {
+                        if (methodName in MUTATION_METHODS && isCallOnBuilderProperty(expression, builderProperties)) {
+                            val current = mutations[methodName]
+                            if (current == null || current.textRange.endOffset < expression.textRange.endOffset) {
+                                mutations[methodName] = expression
+                            }
+                        }
+                        if (methodName in IMPLICIT_RECEIVER_SCOPE_METHODS &&
+                            isCallOnBuilderProperty(expression, builderProperties)
+                        ) {
+                            collectScopedMutationCalls(expression, mutations)
                         }
                     }
                     super.visitCallExpression(expression)
@@ -196,30 +199,38 @@ object ArmeriaKotlinAthenzServiceSupport {
         terminalCall: KtCallExpression,
     ): Map<String, KtCallExpression> {
         val mutations = mutableMapOf<String, KtCallExpression>()
+        val terminalIndex = chain.indexOf(terminalCall)
         chain
-            .filter {
-                ArmeriaKotlinExpressionSupport.resolveCallName(it) in IMPLICIT_RECEIVER_SCOPE_METHODS &&
-                    it.textRange.endOffset <= terminalCall.textRange.startOffset
+            .filterIndexed { index, call ->
+                index > terminalIndex &&
+                    ArmeriaKotlinExpressionSupport.resolveCallName(call) in IMPLICIT_RECEIVER_SCOPE_METHODS
             }.forEach { scopeCall ->
-                val lambda = scopeLambda(scopeCall) ?: return@forEach
-                lambda.bodyExpression?.accept(
-                    object : KtTreeVisitorVoid() {
-                        override fun visitCallExpression(expression: KtCallExpression) {
-                            val methodName = ArmeriaKotlinExpressionSupport.resolveCallName(expression)
-                            if (methodName != null &&
-                                methodName in MUTATION_METHODS && isAthenzBuilderMutation(expression)
-                            ) {
-                                val current = mutations[methodName]
-                                if (current == null || current.textRange.endOffset < expression.textRange.endOffset) {
-                                    mutations[methodName] = expression
-                                }
-                            }
-                            super.visitCallExpression(expression)
-                        }
-                    },
-                )
+                collectScopedMutationCalls(scopeCall, mutations)
             }
         return mutations
+    }
+
+    private fun collectScopedMutationCalls(
+        scopeCall: KtCallExpression,
+        mutations: MutableMap<String, KtCallExpression>,
+    ) {
+        val lambda = scopeLambda(scopeCall) ?: return
+        lambda.bodyExpression?.accept(
+            object : KtTreeVisitorVoid() {
+                override fun visitCallExpression(expression: KtCallExpression) {
+                    val methodName = ArmeriaKotlinExpressionSupport.resolveCallName(expression)
+                    if (methodName != null &&
+                        methodName in MUTATION_METHODS && isAthenzBuilderMutation(expression)
+                    ) {
+                        val current = mutations[methodName]
+                        if (current == null || current.textRange.endOffset < expression.textRange.endOffset) {
+                            mutations[methodName] = expression
+                        }
+                    }
+                    super.visitCallExpression(expression)
+                }
+            },
+        )
     }
 
     private fun scopeLambda(call: KtCallExpression): KtLambdaExpression? =
