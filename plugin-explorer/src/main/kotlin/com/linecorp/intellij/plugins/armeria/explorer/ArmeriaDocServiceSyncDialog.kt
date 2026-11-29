@@ -74,28 +74,22 @@ class ArmeriaDocServiceSyncDialog(
                 preferredSize = Dimension(JBUI.scale(420), preferredSize.height)
             }
 
-    override fun doValidate(): ValidationInfo? {
+    override fun doValidateAll(): List<ValidationInfo> {
+        val errors = mutableListOf<ValidationInfo>()
         when (ArmeriaDocServiceEndpointValidator.validateHost(host)) {
-            "empty" -> return ValidationInfo(
-                message("route.explorer.sync.error.hostEmpty"),
-                hostField,
-            ).withOKEnabled()
-
-            "invalid" -> return ValidationInfo(
-                message("route.explorer.sync.error.hostInvalid"),
-                hostField,
-            ).withOKEnabled()
-
-            null -> Unit
+            "empty" -> errors += validationError("route.explorer.sync.error.hostEmpty", hostField)
+            "invalid" -> errors += validationError("route.explorer.sync.error.hostInvalid", hostField)
         }
         if (ArmeriaDocServiceEndpointValidator.validatePort(portText) == null) {
-            return ValidationInfo(
-                message("route.explorer.sync.error.portInvalid"),
-                portField,
-            ).withOKEnabled()
+            errors += validationError("route.explorer.sync.error.portInvalid", portField)
         }
-        return null
+        return errors
     }
+
+    private fun validationError(
+        messageKey: String,
+        component: JComponent,
+    ): ValidationInfo = ValidationInfo(message(messageKey), component).withOKEnabled()
 
     override fun doOKAction() {
         if (ArmeriaDocServiceEndpointValidator.validateHost(host) != null ||
