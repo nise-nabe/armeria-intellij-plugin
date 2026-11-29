@@ -116,7 +116,7 @@ class ArmeriaClientEndpointsProvider : EndpointsUrlTargetProvider<ArmeriaClientE
         group: ArmeriaClientEndpointGroup,
         endpoint: ArmeriaClientEndpoint,
     ) {
-        endpoint.pointer.element?.let { sink[CommonDataKeys.PSI_ELEMENT] = it }
+        sink.lazy(CommonDataKeys.PSI_ELEMENT) { endpoint.pointer.element }
         sink[EndpointsProvider.URL_TARGET_INFO] = getUrlTargetInfo(group, endpoint)
     }
 

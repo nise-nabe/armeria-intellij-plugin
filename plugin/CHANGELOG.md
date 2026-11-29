@@ -14,6 +14,8 @@
 
 ### Fixed
 
+- Avoid read-action threading errors when Endpoints rows provide PSI data.
+
 ### Security
 
 ## [0.5.2] - 2026-11-28
