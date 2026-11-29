@@ -138,7 +138,7 @@ class ArmeriaRouteCollectorDecoratorTest : ArmeriaFixtureTestBase() {
 
                 public static void main(String[] args) {
                     action = "write";
-                    resource = "users";
+                    resource = "users-" + 1;
                     Server.builder()
                         .decorator(AthenzService.builder(null)
                             .action(action)
@@ -163,7 +163,7 @@ class ArmeriaRouteCollectorDecoratorTest : ArmeriaFixtureTestBase() {
 
         val serviceRoute = routes.firstOrNull { it.path == "/api" && it.routeMatch == RouteMatch.SERVICE }
         kotlinAssertNotNull(serviceRoute)
-        assertEquals(listOf("Athenz (action: write, resource: users)"), serviceRoute.decorators)
+        assertEquals(listOf("Athenz (action: write, resource: users-1)"), serviceRoute.decorators)
     }
 
     fun testCollectAthenzDecoratorPrefersMutationOverLaterDeclaredInitializer() {

@@ -200,7 +200,10 @@ object ArmeriaAthenzServiceSupport {
         if (unwrapped is PsiBinaryExpression && unwrapped.operationTokenType == JavaTokenType.PLUS) {
             val left = extractJavaStringValue(unwrapped.lOperand, visitedVariables.toMutableSet())
             val right = unwrapped.rOperand?.let { extractJavaStringValue(it, visitedVariables.toMutableSet()) }
-            return if (left != null && right != null) left + right else null
+            if (left != null && right != null) {
+                return left + right
+            }
+            return ArmeriaRouteSupport.extractJavaStringConstant(unwrapped)
         }
         if (unwrapped is PsiReferenceExpression) {
             val variable = unwrapped.resolve() as? PsiVariable
