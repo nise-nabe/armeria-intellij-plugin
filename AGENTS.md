@@ -8,7 +8,7 @@ IntelliJ Platform plugin for Armeria. Gradle multi-project build (`build-logic`,
 
 - Canonical skills live in `.apm/skills/`; generated copies live in `.agents/skills/` and are committed so Cursor, GitHub Copilot, and Devin can load them from the checkout. Devin is served by the shared `.agents/skills/` layout rather than a separate APM target.
 - Edit skills only under `.apm/skills/`. Do not edit generated `.agents/skills/` copies directly. After editing, run `apm install` and commit `apm.lock.yaml` plus every generated file.
-- The `gradle` MCP server is declared in `apm.yml` and generated into `.cursor/mcp.json` (Cursor) and `.mcp.json` (Copilot). Do not edit those generated MCP files directly.
+- The external `gradle-tapi-mcp` Agent Plugin is declared in `apm.yml` and deployed to `.agents/plugins/gradle-tapi-mcp/` for GitHub Copilot. Cursor uses the generated `.cursor/mcp.json` entry, which launches the same external plugin script. Devin uses the matching plugin from `nise-nabe/gradle-tapi-mcp-server#plugins/gradle-tapi-mcp`. Do not edit generated files directly.
 - APM v0.39.1 is installed by `bash .github/scripts/install-apm.sh`. Validate changes with `apm install --frozen` and `apm audit --ci`.
 
 ### Prerequisites
@@ -21,7 +21,7 @@ IntelliJ Platform plugin for Armeria. Gradle multi-project build (`build-logic`,
 
 ### MCP: Gradle Tooling API (default for Gradle tasks)
 
-The `gradle` MCP server (`nise-nabe/gradle-tapi-mcp-server` v0.16.1) is generated from `apm.yml` into `.cursor/mcp.json` (Cursor) and `.mcp.json` (Copilot). Both configs launch `.github/scripts/gradle-mcp-server.sh`, which sets `GRADLE_PROJECT_DIR` to the git root. The install script downloads the release JAR to `~/.local/share/gradle-tapi-mcp-server/`, verifies its SHA-256, and exposes it via a stable `gradle-tapi-mcp-server.jar` symlink.
+The `gradle` MCP server comes from the external [`nise-nabe/gradle-tapi-mcp-server`](https://github.com/nise-nabe/gradle-tapi-mcp-server) Agent Plugin declared in `apm.yml`. APM deploys the pinned plugin to `.agents/plugins/gradle-tapi-mcp/`; Copilot loads it as a native plugin, while the generated `.cursor/mcp.json` entry for Cursor launches `.agents/plugins/gradle-tapi-mcp/scripts/run-mcp.sh`. Devin uses the same upstream plugin through its Devin plugin packaging. The external script downloads and checksum-verifies the release JAR lazily under `~/.local/share/gradle-tapi-mcp-server/`.
 
 **Use MCP for all Gradle task execution and verification** unless MCP is unresponsive or returns `BUILD_QUEUE_FULL` that cannot be cancelled. See `.cursor/rules/gradle-mcp.mdc` and `.agents/skills/gradle-tapi-mcp/SKILL.md`. Do **not** treat `BUILD_ALREADY_RUNNING` as a reason to shell out — retry with `background: true` to enqueue, or poll/cancel `error.activeBuildId`.
 

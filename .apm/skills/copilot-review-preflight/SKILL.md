@@ -113,10 +113,10 @@ final pass before requesting review.
 
 - [ ] Invoke new shell scripts via `bash path/to/script.sh`, not relying on executable bit
 - [ ] Installer scripts preflight required tools (`unzip`, `curl`) with clear errors
-- [ ] Gradle MCP docs match the pinned server version in `install-gradle-tapi-mcp.sh`
+- [ ] Gradle MCP docs match the external `gradle-tapi-mcp` plugin version locked in `apm.lock.yaml`
 - [ ] Gradle MCP failures: re-poll the **same** `buildId` with `includeProblems` / `includeTestDetails` (read default `problems` first); selected `:plugin` tests use `gradle_run_tests` with `taskPath` + selectors (v0.16.1)
 - [ ] Avoid environment-specific assertions (`DISPLAY=:1`) in durable docs — phrase as sandbox-relative
-- [ ] MCP config uses `stdio` transport; repo root derived from script path, not fragile `pwd`
+- [ ] MCP config uses `stdio` transport; Cursor launches the external plugin script from the committed `.agents/plugins` copy
 - [ ] Edit skills only in canonical `.apm/skills/`; regenerate `.agents/skills/` with `apm install` and do not edit generated copies directly
 - [ ] PR description is a feature summary (not a "review fixes" changelog) per `pr-description-format.mdc`
 

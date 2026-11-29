@@ -8,7 +8,7 @@ description: >-
 
 # Gradle Tooling API MCP
 
-This repository configures [nise-nabe/gradle-tapi-mcp-server](https://github.com/nise-nabe/gradle-tapi-mcp-server) v0.16.1 in `.cursor/mcp.json` (Cursor) and `.mcp.json` (Copilot). Both files are generated from the `gradle` entry in `apm.yml`; edit that entry and run `apm install` instead of editing either generated config directly. Both configs launch the wrapper `.github/scripts/gradle-mcp-server.sh`, which installs the JAR if needed and sets `GRADLE_PROJECT_DIR` to the git root — no `${userHome}`/`${workspaceFolder}` expansion is required, so the same config also works when imported by other MCP clients. The JAR is installed by `.cursor/install.sh` or `.github/scripts/install-gradle-tapi-mcp.sh` to `~/.local/share/gradle-tapi-mcp-server/gradle-tapi-mcp-server.jar`.
+This repository consumes the external [nise-nabe/gradle-tapi-mcp-server](https://github.com/nise-nabe/gradle-tapi-mcp-server) Agent Plugin through `apm.yml`. APM deploys the pinned plugin to `.agents/plugins/gradle-tapi-mcp/`; GitHub Copilot loads it as a native plugin, while Cursor uses the generated `.cursor/mcp.json` entry that launches `.agents/plugins/gradle-tapi-mcp/scripts/run-mcp.sh`. Edit the dependency or MCP entry in `apm.yml` and run `apm install` instead of editing generated files directly. The external script downloads and checksum-verifies the release JAR lazily under `~/.local/share/gradle-tapi-mcp-server/`; this repository no longer carries a duplicate installer or launcher.
 
 The MCP server may report `loading` for a few seconds on first use; call `gradle_connection_status` before other tools.
 
