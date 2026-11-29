@@ -6,7 +6,7 @@
 
 ### Changed
 
-- Register Endpoints tool window contributions only when the JVM Microservices plugin is enabled.
+- Register Endpoints tool window contributions only when the Endpoints plugin is enabled.
 
 ### Deprecated
 

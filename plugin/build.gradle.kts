@@ -59,7 +59,6 @@ dependencies {
             useInstaller = false
         }
         bundledPlugin("com.intellij.java")
-        bundledPlugin("com.intellij.microservices.jvm")
         bundledPlugin("org.jetbrains.plugins.gradle")
         bundledPlugin("org.jetbrains.kotlin")
         bundledPlugin("org.jetbrains.plugins.yaml")

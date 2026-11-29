@@ -17,7 +17,8 @@
     <depends optional="true" config-file="yaml-integration.xml">org.jetbrains.plugins.yaml</depends>
     <depends optional="true" config-file="properties-integration.xml">com.intellij.properties</depends>
     <depends optional="true" config-file="scala-integration.xml">org.intellij.scala</depends>
-    <depends optional="true" config-file="microservices-integration.xml">com.intellij.microservices.jvm</depends>
+    <!-- EndpointsProvider is a platform extension point; gate contributions on the Endpoints UI plugin. -->
+    <depends optional="true" config-file="endpoints-integration.xml">com.intellij.microservices.ui</depends>
 
     <extensions defaultExtensionNs="org.jetbrains.kotlin">
         <supportsKotlinPluginMode supportsK2="true"/>
