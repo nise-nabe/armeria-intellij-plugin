@@ -9,6 +9,19 @@ on:
   workflow_dispatch:
 
 jobs:
+  apm:
+    name: APM agent primitives
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Agent Package Manager
+        run: bash .github/scripts/install-apm.sh
+      - name: Verify locked deployment
+        run: ${HOME}/.local/bin/apm install --frozen
+      - name: Audit agent primitives
+        run: ${HOME}/.local/bin/apm audit --ci
+
   unit-tests:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest

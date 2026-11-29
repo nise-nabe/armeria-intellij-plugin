@@ -102,3 +102,6 @@ gradle-app.setting
 .project
 # JDT-specific (Eclipse Java Development Tools)
 .classpath
+
+# APM dependencies
+apm_modules/

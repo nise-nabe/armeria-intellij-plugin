@@ -1,0 +1,14 @@
+name: armeria-intellij-plugin
+version: 0.1.0
+description: Agent primitives for the Armeria IntelliJ plugin repository
+includes: auto
+# Devin reads the shared .agents/skills deployment produced by the copilot/cursor targets.
+targets: [copilot, cursor]
+dependencies:
+  mcp:
+    - name: gradle
+      registry: false
+      transport: stdio
+      command: bash
+      args: [.github/scripts/gradle-mcp-server.sh]
+      tools: ['*']

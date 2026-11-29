@@ -9,7 +9,9 @@ on:
       - .github/scripts/install-kotlin-lsp.sh
       - .github/scripts/install-gradle-tapi-mcp.sh
       - .github/scripts/gradle-mcp-server.sh
-      - .github/mcp.json
+      - .github/scripts/install-apm.sh
+      - apm.yml
+      - .mcp.json
       - .github/lsp.json
   pull_request:
     paths:
@@ -17,7 +19,9 @@ on:
       - .github/scripts/install-kotlin-lsp.sh
       - .github/scripts/install-gradle-tapi-mcp.sh
       - .github/scripts/gradle-mcp-server.sh
-      - .github/mcp.json
+      - .github/scripts/install-apm.sh
+      - apm.yml
+      - .mcp.json
       - .github/lsp.json
 
 
@@ -41,11 +45,17 @@ jobs:
       - name: Install Gradle Tooling API MCP server
         run: bash .github/scripts/install-gradle-tapi-mcp.sh
 
+      - name: Install Agent Package Manager
+        run: bash .github/scripts/install-apm.sh
+
       - name: Install JetBrains Kotlin language server
         run: bash .github/scripts/install-kotlin-lsp.sh
 
       - name: Verify Gradle Tooling API MCP server
         run: test -f "${HOME}/.local/share/gradle-tapi-mcp-server/gradle-tapi-mcp-server.jar"
+
+      - name: Verify Agent Package Manager
+        run: ${HOME}/.local/bin/apm --version
 
       - name: Verify Kotlin language server
         run: test -x "${HOME}/.local/bin/kotlin-lsp"

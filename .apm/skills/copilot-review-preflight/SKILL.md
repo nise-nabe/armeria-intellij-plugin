@@ -27,11 +27,11 @@ final pass before requesting review.
 
 | Area | Skill |
 |------|-------|
-| **Route task first** | `.cursor/skills/workflow-router/SKILL.md` |
-| **`/thermos` branch audit** | `.cursor/skills/thermo-nuclear-review/SKILL.md` |
-| **Cloud Agent post-implementation verify** | `.cursor/skills/thermo-nuclear-review/SKILL.md` (self-verification) |
+| **Route task first** | `workflow-router` |
+| **`/thermos` branch audit** | `thermo-nuclear-review` |
+| **Cloud Agent post-implementation verify** | `thermo-nuclear-review` (self-verification) |
 | **Addressing PR review comments** | `pr-review-response` |
-| **Issue → PR** | `.cursor/skills/issue-to-pr/SKILL.md` |
+| **Issue → PR** | `issue-to-pr` |
 | UI, run configs, tool windows, inspections, module placement | `intellij-armeria-plugin` |
 | Route/client PSI collectors, Spring YAML/properties, virtualHost | `armeria-route-psi-analysis` |
 | Gradle build/test via MCP | `gradle-tapi-mcp` |
@@ -117,7 +117,7 @@ final pass before requesting review.
 - [ ] Gradle MCP failures: re-poll the **same** `buildId` with `includeProblems` / `includeTestDetails` (read default `problems` first); selected `:plugin` tests use `gradle_run_tests` with `taskPath` + selectors (v0.16.1)
 - [ ] Avoid environment-specific assertions (`DISPLAY=:1`) in durable docs — phrase as sandbox-relative
 - [ ] MCP config uses `stdio` transport; repo root derived from script path, not fragile `pwd`
-- [ ] When editing a skill that also lives under `.github/skills/`, update **both** copies (GitHub Copilot agents load `.github/skills/…`)
+- [ ] Edit skills only in canonical `.apm/skills/`; regenerate `.agents/skills/` with `apm install` and do not edit generated copies directly
 - [ ] PR description is a feature summary (not a "review fixes" changelog) per `pr-description-format.mdc`
 
 ## Top recurring Copilot themes (frequency)
@@ -156,7 +156,7 @@ When `git diff --cached --name-only -- '*.kt' '*.kts' '.editorconfig'` is non-em
 2. **Commit implementation** on the feature branch (thermo diffs use `origin/<base>...HEAD`).
 3. Run compile/tests via Gradle MCP when Kotlin/plugin code changed (see `gradle-tapi-mcp`).
    Docs-only changes may skip Gradle.
-4. Run `.cursor/skills/thermo-nuclear-review/SKILL.md` self-verification (Phases 1–5) before
+4. Run `thermo-nuclear-review` self-verification (Phases 1–5) before
    the first push / `create_pr` — mandatory even when Gradle was skipped.
 5. Scan the diff for `expression.text`, hard-coded `"` strings in UI code (including
    documentation maps), Kotlin imports in shared collectors, tool windows registered only

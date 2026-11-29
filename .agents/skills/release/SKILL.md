@@ -118,7 +118,7 @@ git commit -m "chore: release <version>"
 git push -u origin cursor/release-<version>-<suffix>
 ```
 
-Open a PR with **ManagePullRequest** (see `.cursor/skills/cloud-github/SKILL.md` and `.cursor/rules/pr-description-format.mdc`). Merge to `main` before tagging.
+Open a PR with **ManagePullRequest** (see `.agents/skills/cloud-github/SKILL.md` and `.cursor/rules/pr-description-format.mdc`). Merge to `main` before tagging.
 
 ### 6. Tag on `main`
 

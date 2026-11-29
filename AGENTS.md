@@ -4,6 +4,13 @@
 
 IntelliJ Platform plugin for Armeria. Gradle multi-project build (`build-logic`, `plugin-shared`, `plugin-route-model`, `plugin-route-collectors`, `plugin-route-spring`, `plugin-route-protocol`, `plugin-route-analysis`, `plugin-wizard`, `plugin-test-support`, `plugin-explorer`, `plugin-inspections`, `plugin`). No web UI or Docker services.
 
+### Agent primitives (Microsoft APM)
+
+- Canonical skills live in `.apm/skills/`; generated copies live in `.agents/skills/` and are committed so Cursor, GitHub Copilot, and Devin can load them from the checkout. Devin is served by the shared `.agents/skills/` layout rather than a separate APM target.
+- Edit skills only under `.apm/skills/`. Do not edit generated `.agents/skills/` copies directly. After editing, run `apm install` and commit `apm.lock.yaml` plus every generated file.
+- The `gradle` MCP server is declared in `apm.yml` and generated into `.cursor/mcp.json` (Cursor) and `.mcp.json` (Copilot). Do not edit those generated MCP files directly.
+- APM v0.39.1 is installed by `bash .github/scripts/install-apm.sh`. Validate changes with `apm install --frozen` and `apm audit --ci`.
+
 ### Prerequisites
 
 - **Cursor Cloud setup**: `mise.toml` pins Java 25 and defines the `cloud:install` task (gh CLI setup and IntelliJ Platform warm). `.cursor/install.sh` bootstraps mise when needed, installs the Gradle MCP JAR first (no Java dependency), then runs `mise run cloud:install`. Locally, reproduce the same steps with `mise run cloud:install` after `mise install`.
@@ -14,9 +21,9 @@ IntelliJ Platform plugin for Armeria. Gradle multi-project build (`build-logic`,
 
 ### MCP: Gradle Tooling API (default for Gradle tasks)
 
-The `gradle` MCP server (`nise-nabe/gradle-tapi-mcp-server` v0.16.1) is configured in `.cursor/mcp.json` and launched via `.github/scripts/gradle-mcp-server.sh`, which sets `GRADLE_PROJECT_DIR` to the git root. The install script downloads the release JAR to `~/.local/share/gradle-tapi-mcp-server/`, verifies its SHA-256, and exposes it via a stable `gradle-tapi-mcp-server.jar` symlink.
+The `gradle` MCP server (`nise-nabe/gradle-tapi-mcp-server` v0.16.1) is generated from `apm.yml` into `.cursor/mcp.json` (Cursor) and `.mcp.json` (Copilot). Both configs launch `.github/scripts/gradle-mcp-server.sh`, which sets `GRADLE_PROJECT_DIR` to the git root. The install script downloads the release JAR to `~/.local/share/gradle-tapi-mcp-server/`, verifies its SHA-256, and exposes it via a stable `gradle-tapi-mcp-server.jar` symlink.
 
-**Use MCP for all Gradle task execution and verification** unless MCP is unresponsive or returns `BUILD_QUEUE_FULL` that cannot be cancelled. See `.cursor/rules/gradle-mcp.mdc` and `.cursor/skills/gradle-tapi-mcp/SKILL.md`. Do **not** treat `BUILD_ALREADY_RUNNING` as a reason to shell out — retry with `background: true` to enqueue, or poll/cancel `error.activeBuildId`.
+**Use MCP for all Gradle task execution and verification** unless MCP is unresponsive or returns `BUILD_QUEUE_FULL` that cannot be cancelled. See `.cursor/rules/gradle-mcp.mdc` and `.agents/skills/gradle-tapi-mcp/SKILL.md`. Do **not** treat `BUILD_ALREADY_RUNNING` as a reason to shell out — retry with `background: true` to enqueue, or poll/cancel `error.activeBuildId`.
 
 Default workflow:
 
@@ -44,7 +51,7 @@ Do not rely on bare `gh` commands without checking availability. `.cursor/instal
 | Open or close a PR | **ManagePullRequest** (`set_pr_status`) |
 | Edit PR labels | **EditPullRequestLabels** |
 | Verify changes locally | **Gradle MCP** (`gradle_run_tasks` / `gradle_run_tests`); shell `./gradlew build` for CI parity fallback — see `gradle-tapi-mcp` skill |
-| Fetch review threads / PR metadata / create GitHub Release | `gh` only after `gh auth status` succeeds — no built-in tool (see `.cursor/skills/cloud-github/SKILL.md`) |
+| Fetch review threads / PR metadata / create GitHub Release | `gh` only after `gh auth status` succeeds — no built-in tool (see `.agents/skills/cloud-github/SKILL.md`) |
 
 If `gh` is not found or auth fails, use ManagePullRequest and EditPullRequestLabels for PR work
 and Gradle MCP for build verification instead of retrying `gh`. Set `GH_TOKEN` in Cursor Cloud
@@ -52,7 +59,7 @@ Secrets when the GitHub App token lacks required scopes.
 
 ### Plugin releases
 
-GitHub Releases distribution is documented in `.cursor/skills/release/SKILL.md`. Version lives in
+GitHub Releases distribution is documented in `.agents/skills/release/SKILL.md`. Version lives in
 `gradle.properties` (`pluginVersion`); changelog in `plugin/CHANGELOG.md`. There is no automated
 release workflow — tag and publish with `gh release create` after merging a version-bump PR to
 `main` (no built-in release tool; see `release` skill).
@@ -82,7 +89,7 @@ Prefer **Gradle MCP** for the tasks below. Use `background: true`, then poll `gr
 
 `:plugin:test` and each `:plugin-route-*:test` run platform PSI fixture tests under their module's `src/test`. Each route submodule (collectors, spring, protocol, analysis) also has a `fastTest` suite under `src/fastTest` for pure unit tests that run on the IntelliJ Platform test runtime without PSI fixtures. Use `build` to run the full suite across all modules.
 
-**PSI fixture tests** in `plugin-route-collectors` (and other modules as migrated) place user source under `src/test/testData/` and load it with `configureFixture("relative/path")` on `ArmeriaLightJavaCodeInsightFixtureTestCase` / `ArmeriaFixtureTestBase`. Assert routes with `collectRoutes().also { it.singleRoute() }.assertRoute(...)` from `ArmeriaRouteTestSupport` in testFixtures. See `.cursor/skills/armeria-route-psi-analysis/SKILL.md` for the full convention.
+**PSI fixture tests** in `plugin-route-collectors` (and other modules as migrated) place user source under `src/test/testData/` and load it with `configureFixture("relative/path")` on `ArmeriaLightJavaCodeInsightFixtureTestCase` / `ArmeriaFixtureTestBase`. Assert routes with `collectRoutes().also { it.singleRoute() }.assertRoute(...)` from `ArmeriaRouteTestSupport` in testFixtures. See `.agents/skills/armeria-route-psi-analysis/SKILL.md` for the full convention.
 
 **JUnit 5** is enabled on every module `test` suite via `platform-library` / `platform-plugin` conventions (`useJUnitJupiter()` with JUnit Vintage for legacy `fun test*()` cases). New table-driven PSI tests should extend `ArmeriaFixtureTestBase5` / `ArmeriaLightJavaCodeInsightFixtureTestCase5` and use `@ParameterizedTest` where cases differ only by inputs. Route-module `fastTest` suites remain on JUnit 4 (`useJUnit`); use the `test` suite for Jupiter `@ParameterizedTest` with PSI fixtures.
 
@@ -90,7 +97,7 @@ Prefer **Gradle MCP** for the tasks below. Use `background: true`, then poll `gr
 After Gradle compile/tests when Kotlin/plugin code changed, run `thermo-nuclear-review`
 self-verification (Phases 1–5) before the final push that opens or updates the PR. Fix P0–P2
 on branch; file or fix every P3; closure pass is mandatory. See
-`.cursor/skills/thermo-nuclear-review/SKILL.md` and `.cursor/rules/agent-workflow.mdc`.
+`.agents/skills/thermo-nuclear-review/SKILL.md` and `.cursor/rules/agent-workflow.mdc`.
 
 Kotlin style is enforced by ktlint (`com.linecorp.intellij.ktlint` convention, `ktlint_official`). `ktlintCheck` is part of `check` / `build`.
 

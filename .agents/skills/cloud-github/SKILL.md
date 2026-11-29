@@ -78,7 +78,7 @@ For agent-side verification, prefer:
    `gradle_run_tasks` / `gradle_run_tests` with `background: true` + poll (see `gradle-tapi-mcp`
    skill). Docs-only tasks may skip Gradle.
 3. **Thermo self-verification** — mandatory before the final push / `create_pr` even when Gradle
-   was skipped (Tier A for docs-only). Run `.cursor/skills/thermo-nuclear-review/SKILL.md`
+   was skipped (Tier A for docs-only). Run `.agents/skills/thermo-nuclear-review/SKILL.md`
    Phases 1–5 on the feature branch (see `agent-workflow.mdc` **Cloud Agent self-verification**)
 4. Shell `./gradlew build` only when MCP is unresponsive, returns `BUILD_ALREADY_RUNNING` that cannot be cancelled, or for final CI parity after MCP passes
 
