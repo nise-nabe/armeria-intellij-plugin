@@ -23,7 +23,7 @@ IntelliJ Platform plugin for Armeria. Gradle multi-project build (`build-logic`,
 
 The `gradle` MCP server comes from the external [`nise-nabe/gradle-tapi-mcp-server`](https://github.com/nise-nabe/gradle-tapi-mcp-server) Agent Plugin declared in `apm.yml`. APM deploys the pinned plugin to `.agents/plugins/gradle-tapi-mcp/`; Copilot loads it as a native plugin, while the generated `.cursor/mcp.json` entry for Cursor launches `.agents/plugins/gradle-tapi-mcp/scripts/run-mcp.sh`. Devin uses the same upstream plugin through its Devin plugin packaging. The external script downloads and checksum-verifies the release JAR lazily under `~/.local/share/gradle-tapi-mcp-server/`.
 
-**Use MCP for all Gradle task execution and verification** unless MCP is unresponsive or returns `BUILD_QUEUE_FULL` that cannot be cancelled. See `.cursor/rules/gradle-mcp.mdc` and `.agents/skills/gradle-tapi-mcp/SKILL.md`. Do **not** treat `BUILD_ALREADY_RUNNING` as a reason to shell out — retry with `background: true` to enqueue, or poll/cancel `error.activeBuildId`.
+**Use MCP for all Gradle task execution and verification** unless MCP is unresponsive or returns `BUILD_QUEUE_FULL` that cannot be cancelled. See `.cursor/rules/gradle-mcp.mdc` and `.agents/plugins/gradle-tapi-mcp/skills/gradle-tapi-mcp/SKILL.md`. Do **not** treat `BUILD_ALREADY_RUNNING` as a reason to shell out — retry with `background: true` to enqueue, or poll/cancel `error.activeBuildId`.
 
 Default workflow:
 

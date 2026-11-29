@@ -12,7 +12,7 @@ For **all Gradle task execution and build verification** in this repository, pre
 1. `gradle_connection_status` — confirm `connectedAny: true`
 2. If not connected, `gradle_connect` with the repository root. Cursor launches the external plugin script `.agents/plugins/gradle-tapi-mcp/scripts/run-mcp.sh` from `.cursor/mcp.json`; it uses the process working directory as `GRADLE_PROJECT_DIR` unless already set.
 
-Read `.agents/skills/gradle-tapi-mcp/SKILL.md` for the full workflow.
+Read `.agents/plugins/gradle-tapi-mcp/skills/gradle-tapi-mcp/SKILL.md` for the full workflow.
 
 ## Default tools
 
