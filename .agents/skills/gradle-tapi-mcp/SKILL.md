@@ -8,7 +8,7 @@ description: >-
 
 # Gradle Tooling API MCP
 
-This repository configures [nise-nabe/gradle-tapi-mcp-server](https://github.com/nise-nabe/gradle-tapi-mcp-server) v0.16.1 in `.cursor/mcp.json` (Cursor) and `.github/mcp.json` (Copilot). Both configs launch the wrapper `.github/scripts/gradle-mcp-server.sh`, which installs the JAR if needed and sets `GRADLE_PROJECT_DIR` to the git root — no `${userHome}`/`${workspaceFolder}` expansion is required, so the same config also works when imported by other MCP clients. The JAR is installed by `.cursor/install.sh` or `.github/scripts/install-gradle-tapi-mcp.sh` to `~/.local/share/gradle-tapi-mcp-server/gradle-tapi-mcp-server.jar`.
+This repository configures [nise-nabe/gradle-tapi-mcp-server](https://github.com/nise-nabe/gradle-tapi-mcp-server) v0.16.1 in `.cursor/mcp.json` (Cursor) and `.mcp.json` (Copilot). Both files are generated from the `gradle` entry in `apm.yml`; edit that entry and run `apm install` instead of editing either generated config directly. Both configs launch the wrapper `.github/scripts/gradle-mcp-server.sh`, which installs the JAR if needed and sets `GRADLE_PROJECT_DIR` to the git root — no `${userHome}`/`${workspaceFolder}` expansion is required, so the same config also works when imported by other MCP clients. The JAR is installed by `.cursor/install.sh` or `.github/scripts/install-gradle-tapi-mcp.sh` to `~/.local/share/gradle-tapi-mcp-server/gradle-tapi-mcp-server.jar`.
 
 The MCP server may report `loading` for a few seconds on first use; call `gradle_connection_status` before other tools.
 
