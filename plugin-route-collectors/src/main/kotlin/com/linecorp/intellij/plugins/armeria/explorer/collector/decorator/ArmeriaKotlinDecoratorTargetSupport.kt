@@ -1,5 +1,7 @@
 package com.linecorp.intellij.plugins.armeria.explorer.collector.decorator
 import com.intellij.psi.PsiVariable
+import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaAthenzServiceSupport
+import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaKotlinAthenzServiceSupport
 import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaKotlinExpressionSupport
 import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaRouteCollectionMetrics
 import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaRouteTargetExtractor
@@ -28,8 +30,12 @@ internal object ArmeriaKotlinDecoratorTargetSupport {
                 arguments.isNotEmpty() -> arguments[0].getArgumentExpression()
                 else -> return null
             } ?: return null
+        val athenzLabel =
+            ArmeriaKotlinAthenzServiceSupport
+                .extract(decoratorArgument)
+                ?.let(ArmeriaAthenzServiceSupport::label)
         return ArmeriaDecoratorSupport.DecoratorCandidate(
-            ArmeriaDecoratorSupport.labelDecorator(extractKotlinDecoratorTarget(decoratorArgument)),
+            athenzLabel ?: ArmeriaDecoratorSupport.labelDecorator(extractKotlinDecoratorTarget(decoratorArgument)),
             pathPattern,
         )
     }
