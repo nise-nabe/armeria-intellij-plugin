@@ -166,6 +166,46 @@ class ArmeriaRouteCollectorDecoratorTest : ArmeriaFixtureTestBase() {
         assertEquals(listOf("Athenz (action: write, resource: users)"), serviceRoute.decorators)
     }
 
+    fun testCollectAthenzDecoratorPrefersMutationOverLaterDeclaredInitializer() {
+        myFixture.configureByText(
+            "Main.java",
+            """
+            package example;
+
+            import com.linecorp.armeria.server.Server;
+            import com.linecorp.armeria.server.athenz.AthenzService;
+            import com.linecorp.armeria.server.athenz.AthenzServiceBuilder;
+
+            public class Main {
+                public static void main(String[] args) {
+                    builder.resource("users");
+                    Server.builder()
+                        .decorator(builder.action("read").newDecorator())
+                        .service("/api", new HelloService())
+                        .build();
+                }
+
+                private static AthenzServiceBuilder builder =
+                    AthenzService.builder(null).resource("initial-resource");
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass(
+            """
+            package example;
+
+            public class HelloService {
+            }
+            """.trimIndent(),
+        )
+
+        val routes = ArmeriaRouteCollector.collect(project)
+
+        val serviceRoute = routes.firstOrNull { it.path == "/api" && it.routeMatch == RouteMatch.SERVICE }
+        kotlinAssertNotNull(serviceRoute)
+        assertEquals(listOf("Athenz (action: read, resource: users)"), serviceRoute.decorators)
+    }
+
     fun testCollectAthenzDecoratorUsesReassignedConcatenatedFieldValues() {
         myFixture.configureByText(
             "Main.java",

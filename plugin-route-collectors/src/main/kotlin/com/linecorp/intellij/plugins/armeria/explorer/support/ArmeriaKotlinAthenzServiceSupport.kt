@@ -113,11 +113,15 @@ object ArmeriaKotlinAthenzServiceSupport {
         scopedMutation: KtCallExpression?,
         methodName: String,
         builderCall: KtCallExpression,
-    ): KtCallExpression? =
-        (
-            chain.filter { ArmeriaKotlinExpressionSupport.resolveCallName(it) == methodName && it !== builderCall } +
-                listOfNotNull(externalMutation, scopedMutation)
-        ).maxByOrNull { it.textRange.endOffset }
+    ): KtCallExpression? {
+        val mutationOverride = listOfNotNull(externalMutation, scopedMutation).maxByOrNull { it.textRange.endOffset }
+        if (mutationOverride != null) {
+            return mutationOverride
+        }
+        return chain
+            .filter { ArmeriaKotlinExpressionSupport.resolveCallName(it) == methodName && it !== builderCall }
+            .maxByOrNull { it.textRange.endOffset }
+    }
 
     private fun collectBuilderMutations(
         builderCall: KtCallExpression,

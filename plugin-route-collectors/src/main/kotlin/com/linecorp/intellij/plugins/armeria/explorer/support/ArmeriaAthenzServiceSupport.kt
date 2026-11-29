@@ -100,11 +100,14 @@ object ArmeriaAthenzServiceSupport {
         externalMutation: PsiMethodCallExpression?,
         methodName: String,
         builderCall: PsiMethodCallExpression,
-    ): PsiMethodCallExpression? =
-        (
-            chain.filter { it.methodExpression.referenceName == methodName && it !== builderCall } +
-                listOfNotNull(externalMutation)
-        ).maxByOrNull { it.textRange.endOffset }
+    ): PsiMethodCallExpression? {
+        if (externalMutation != null) {
+            return externalMutation
+        }
+        return chain
+            .filter { it.methodExpression.referenceName == methodName && it !== builderCall }
+            .maxByOrNull { it.textRange.endOffset }
+    }
 
     private fun collectBuilderMutations(
         builderCall: PsiMethodCallExpression,
