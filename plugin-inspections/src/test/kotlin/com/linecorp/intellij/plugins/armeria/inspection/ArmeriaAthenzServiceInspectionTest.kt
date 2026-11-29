@@ -79,6 +79,20 @@ class ArmeriaAthenzServiceInspectionTest : ArmeriaFixtureTestBase5() {
         assertHighlights(message("inspection.athenz.service.missing.resource"), 0)
     }
 
+    @Test
+    fun allowsBuilderConfigurationSplitAcrossStatements() {
+        configureMain(
+            """
+            AthenzServiceBuilder builder = AthenzService.builder(null);
+            builder.resource("users");
+            Object decorator = builder.action("read").newDecorator();
+            """.trimIndent(),
+        )
+
+        assertHighlights(message("inspection.athenz.service.missing.action"), 0)
+        assertHighlights(message("inspection.athenz.service.missing.resource"), 0)
+    }
+
     private fun configureMain(body: String) {
         myFixture.configureByText(
             "Main.java",
@@ -87,6 +101,7 @@ class ArmeriaAthenzServiceInspectionTest : ArmeriaFixtureTestBase5() {
 
             import com.linecorp.armeria.server.athenz.AthenzResourceProvider;
             import com.linecorp.armeria.server.athenz.AthenzService;
+            import com.linecorp.armeria.server.athenz.AthenzServiceBuilder;
 
             public class Main {
                 public static void main(String[] args) {
