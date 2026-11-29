@@ -243,7 +243,7 @@ object ArmeriaKotlinAthenzServiceSupport {
 
     private fun isAthenzBuilderMutation(call: KtCallExpression): Boolean {
         val receiver = receiverForCall(call)
-        if (receiver != null && receiver !is KtThisExpression) {
+        if (receiver != null && !isImplicitReceiverChain(receiver)) {
             return false
         }
         val callee = call.calleeExpression ?: return false
@@ -259,6 +259,34 @@ object ArmeriaKotlinAthenzServiceSupport {
             }
         }
         return !sawResolution
+    }
+
+    private fun isImplicitReceiverChain(expression: KtExpression): Boolean {
+        var current: KtExpression? = unwrap(expression)
+        while (current != null) {
+            when (current) {
+                is KtThisExpression -> {
+                    return true
+                }
+
+                is KtCallExpression -> {
+                    val receiver = receiverForCall(current)
+                    if (receiver == null) {
+                        return true
+                    }
+                    current = unwrap(receiver)
+                }
+
+                is KtDotQualifiedExpression -> {
+                    current = unwrap(current.receiverExpression)
+                }
+
+                else -> {
+                    return false
+                }
+            }
+        }
+        return false
     }
 
     private fun extractKotlinStringValue(

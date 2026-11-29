@@ -140,6 +140,20 @@ class ArmeriaAthenzServiceKotlinInspectionTest : ArmeriaFixtureTestBase5() {
         assertHighlights(message("inspection.athenz.service.missing.resource"), 0)
     }
 
+    @Test
+    fun allowsChainedBuilderConfigurationInApplyScope() {
+        configureMain(
+            """
+            val decorator = AthenzService.builder(null).apply {
+                action("read").resource("users")
+            }.newDecorator()
+            """.trimIndent(),
+        )
+
+        assertHighlights(message("inspection.athenz.service.missing.action"), 0)
+        assertHighlights(message("inspection.athenz.service.missing.resource"), 0)
+    }
+
     private fun configureMain(body: String) {
         myFixture.configureByText(
             "Main.kt",
