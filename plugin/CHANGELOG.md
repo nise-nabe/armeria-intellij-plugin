@@ -16,6 +16,7 @@
 
 ### Fixed
 
+- Athenz decorator analysis follows same-file builder mutation statements and Kotlin `apply` scopes, and uses reassigned Java/Kotlin string values when labeling routes.
 - Avoid read-action threading errors when Endpoints rows provide PSI data.
 
 ### Security

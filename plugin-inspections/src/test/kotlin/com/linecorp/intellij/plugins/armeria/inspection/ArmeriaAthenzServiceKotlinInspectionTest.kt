@@ -79,6 +79,132 @@ class ArmeriaAthenzServiceKotlinInspectionTest : ArmeriaFixtureTestBase5() {
         assertHighlights(message("inspection.athenz.service.missing.resource"), 0)
     }
 
+    @Test
+    fun allowsBuilderConfigurationSplitAcrossStatements() {
+        configureMain(
+            """
+            val builder = AthenzService.builder(null)
+            builder.resource("users")
+            val decorator = builder.action("read").newDecorator()
+            """.trimIndent(),
+        )
+
+        assertHighlights(message("inspection.athenz.service.missing.action"), 0)
+        assertHighlights(message("inspection.athenz.service.missing.resource"), 0)
+    }
+
+    @Test
+    fun allowsBuilderConfigurationInApplyScope() {
+        configureMain(
+            """
+            val decorator = AthenzService.builder(null).apply {
+                action("read")
+                resource("users")
+            }.newDecorator()
+            """.trimIndent(),
+        )
+
+        assertHighlights(message("inspection.athenz.service.missing.action"), 0)
+        assertHighlights(message("inspection.athenz.service.missing.resource"), 0)
+    }
+
+    @Test
+    fun highlightsMissingResourceWhenApplyConfiguresAnotherBuilder() {
+        configureMain(
+            """
+            val decorator = AthenzService.builder(null)
+                .action("read")
+                .apply {
+                    AthenzService.builder(null).resource("users")
+                }.newDecorator()
+            """.trimIndent(),
+        )
+
+        assertHighlights(message("inspection.athenz.service.missing.action"), 0)
+        assertHighlights(message("inspection.athenz.service.missing.resource"), 1)
+    }
+
+    @Test
+    fun allowsBuilderConfigurationInSeparateApplyStatement() {
+        configureMain(
+            """
+            val builder = AthenzService.builder(null)
+            builder.apply {
+                resource("users")
+            }
+            val decorator = builder.action("read").newDecorator()
+            """.trimIndent(),
+        )
+
+        assertHighlights(message("inspection.athenz.service.missing.action"), 0)
+        assertHighlights(message("inspection.athenz.service.missing.resource"), 0)
+    }
+
+    @Test
+    fun allowsChainedBuilderConfigurationInApplyScope() {
+        configureMain(
+            """
+            val decorator = AthenzService.builder(null).apply {
+                action("read").resource("users")
+            }.newDecorator()
+            """.trimIndent(),
+        )
+
+        assertHighlights(message("inspection.athenz.service.missing.action"), 0)
+        assertHighlights(message("inspection.athenz.service.missing.resource"), 0)
+    }
+
+    @Test
+    fun highlightsMissingResourceWhenApplyBuildsAnotherBuilderThroughFunction() {
+        configureMain(
+            """
+            fun newBuilder() = AthenzService.builder(null)
+            val decorator = AthenzService.builder(null)
+                .action("read")
+                .apply {
+                    newBuilder().resource("users")
+                }.newDecorator()
+            """.trimIndent(),
+        )
+
+        assertHighlights(message("inspection.athenz.service.missing.action"), 0)
+        assertHighlights(message("inspection.athenz.service.missing.resource"), 1)
+    }
+
+    @Test
+    fun allowsChainedConfigurationAfterNestedApplyScope() {
+        configureMain(
+            """
+            val decorator = AthenzService.builder(null).apply {
+                apply {
+                    action("read")
+                }.resource("users")
+            }.newDecorator()
+            """.trimIndent(),
+        )
+
+        assertHighlights(message("inspection.athenz.service.missing.action"), 0)
+        assertHighlights(message("inspection.athenz.service.missing.resource"), 0)
+    }
+
+    @Test
+    fun highlightsMissingResourceWhenRunReturnsAnotherBuilder() {
+        configureMain(
+            """
+            val decorator = AthenzService.builder(null)
+                .action("read")
+                .apply {
+                    run {
+                        AthenzService.builder(null)
+                    }.resource("users")
+                }.newDecorator()
+            """.trimIndent(),
+        )
+
+        assertHighlights(message("inspection.athenz.service.missing.action"), 0)
+        assertHighlights(message("inspection.athenz.service.missing.resource"), 1)
+    }
+
     private fun configureMain(body: String) {
         myFixture.configureByText(
             "Main.kt",
