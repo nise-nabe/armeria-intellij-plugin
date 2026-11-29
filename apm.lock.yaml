@@ -98,24 +98,6 @@ deployments:
   content_hash: sha256:126da5147c8a91af622c4b2c698cf3c9be6e0b9797fdab0c3458ab2c5a43458b
 - kind: project-relative
   target: copilot
-  value: .agents/skills/gradle-tapi-mcp
-  runtime: null
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: null
-- kind: project-relative
-  target: copilot
-  value: .agents/skills/gradle-tapi-mcp/SKILL.md
-  runtime: null
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:9db1f23984f2b7dfebccc5f8c1bdd62f0ecf5bac382cddc38087c5c97f975a06
-- kind: project-relative
-  target: copilot
   value: .agents/skills/intellij-armeria-plugin
   runtime: null
   scope: project
@@ -257,8 +239,6 @@ local_deployed_files:
 - .agents/skills/cloud-github/SKILL.md
 - .agents/skills/copilot-review-preflight
 - .agents/skills/copilot-review-preflight/SKILL.md
-- .agents/skills/gradle-tapi-mcp
-- .agents/skills/gradle-tapi-mcp/SKILL.md
 - .agents/skills/intellij-armeria-plugin
 - .agents/skills/intellij-armeria-plugin/SKILL.md
 - .agents/skills/issue-to-pr
@@ -276,7 +256,6 @@ local_deployed_file_hashes:
   .agents/skills/armeria-route-psi-analysis/SKILL.md: sha256:2712b11ed6944ed555c19dcf3cccfb2b0ba39b3d84b4ecc9b8416e263b711fbe
   .agents/skills/cloud-github/SKILL.md: sha256:2461f151ff01817a40925c946c3fca2528cbb146dd872b08af64912a4836fabf
   .agents/skills/copilot-review-preflight/SKILL.md: sha256:126da5147c8a91af622c4b2c698cf3c9be6e0b9797fdab0c3458ab2c5a43458b
-  .agents/skills/gradle-tapi-mcp/SKILL.md: sha256:9db1f23984f2b7dfebccc5f8c1bdd62f0ecf5bac382cddc38087c5c97f975a06
   .agents/skills/intellij-armeria-plugin/SKILL.md: sha256:3a8451c4162a5866f24e495f09f0cd84878366a8836ef0df940f8d5df7551934
   .agents/skills/issue-to-pr/SKILL.md: sha256:6af75caacfadb5b2ac61dcdd71170eb82aa507a50def6006b01c416ab7cb6446
   .agents/skills/pr-review-response/SKILL.md: sha256:45401e73612f897575a8a89752440e0b4890cda856e93bbc255a91fcd8fdc6bf
