@@ -116,8 +116,8 @@ final pass before requesting review.
 - [ ] Gradle MCP docs match the external `gradle-tapi-mcp` plugin version locked in `apm.lock.yaml`
 - [ ] Gradle MCP failures: re-poll the **same** `buildId` with `includeProblems` / `includeTestDetails` (read default `problems` first); selected `:plugin` tests use `gradle_run_tests` with `taskPath` + selectors (v0.16.1)
 - [ ] Avoid environment-specific assertions (`DISPLAY=:1`) in durable docs — phrase as sandbox-relative
-- [ ] MCP config uses `stdio` transport; Cursor launches the external plugin script from the committed `.agents/plugins` copy
-- [ ] Edit skills only in canonical `.apm/skills/`; regenerate `.agents/skills/` with `apm install` and do not edit generated copies directly
+- [ ] MCP config uses `stdio` transport; Cursor launches the external plugin script from the bootstrap-generated `.agents/plugins` deployment
+- [ ] Edit skills only in canonical `.apm/skills/`; regenerate `.agents/skills/` with `apm install`, do not edit generated copies directly, and do not commit generated deployments
 - [ ] PR description is a feature summary (not a "review fixes" changelog) per `pr-description-format.mdc`
 
 ## Top recurring Copilot themes (frequency)

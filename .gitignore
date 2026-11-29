@@ -105,3 +105,8 @@ gradle-app.setting
 
 # APM dependencies
 apm_modules/
+
+# APM generated deployments
+.agents/
+.cursor/mcp.json
+.github/copilot/settings.json

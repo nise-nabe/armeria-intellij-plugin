@@ -18,6 +18,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Verify generated deployments are not tracked
+        run: test -z "$(git ls-files .agents .cursor/mcp.json .github/copilot/settings.json)"
       - name: Install Agent Package Manager
         run: bash .github/scripts/install-apm.sh
       - name: Verify locked deployment
