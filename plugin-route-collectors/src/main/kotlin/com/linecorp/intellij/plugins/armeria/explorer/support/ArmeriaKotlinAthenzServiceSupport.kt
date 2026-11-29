@@ -272,7 +272,8 @@ object ArmeriaKotlinAthenzServiceSupport {
                 is KtCallExpression -> {
                     val receiver = receiverForCall(current)
                     if (receiver == null) {
-                        return true
+                        return ArmeriaKotlinExpressionSupport.resolveCallName(current) in MUTATION_METHODS &&
+                            isAthenzBuilderMutation(current)
                     }
                     current = unwrap(receiver)
                 }
