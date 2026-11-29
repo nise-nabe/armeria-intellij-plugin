@@ -126,7 +126,7 @@ class ArmeriaRouteDetailPanel(
                 labeledField(handlerFieldLabel, detailHandler),
                 definitionRow,
             )
-        attachmentsBlock = labeledField(message("route.explorer.detail.attachments"), detailAttachments)
+        attachmentsBlock = stackedField(message("route.explorer.detail.attachments"), detailAttachments)
 
         val actionRow =
             JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(8), 0)).apply {
@@ -288,6 +288,15 @@ class ArmeriaRouteDetailPanel(
             .createFormBuilder()
             .addLabeledComponent(label, value, 1, false)
             .panel
+
+    private fun stackedField(
+        label: String,
+        value: JComponent,
+    ): JPanel =
+        JPanel(BorderLayout(0, JBUI.scale(4))).apply {
+            add(JBLabel(label), BorderLayout.NORTH)
+            add(value, BorderLayout.CENTER)
+        }
 
     private fun wrappingValueLabel(): JBLabel =
         JBLabel().apply {

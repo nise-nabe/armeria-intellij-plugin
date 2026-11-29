@@ -53,7 +53,7 @@ class ArmeriaClientDetailPanel(
         transportRow = labeledField(message("client.explorer.detail.transport"), detailTransport)
         endpointGroupRow = labeledField(message("client.explorer.detail.endpointGroup"), detailEndpointGroup)
         metadataBlock = formBody(transportRow, endpointGroupRow)
-        decoratorsBlock = labeledField(message("client.explorer.detail.decorators"), detailDecorators)
+        decoratorsBlock = stackedField(message("client.explorer.detail.decorators"), detailDecorators)
 
         val actionRow =
             JPanel(FlowLayout(FlowLayout.LEFT, 0, 0)).apply {
@@ -153,6 +153,15 @@ class ArmeriaClientDetailPanel(
             .createFormBuilder()
             .addLabeledComponent(JBLabel(label), value, 1, false)
             .panel
+
+    private fun stackedField(
+        label: String,
+        value: JComponent,
+    ): JPanel =
+        JPanel(BorderLayout(0, JBUI.scale(4))).apply {
+            add(JBLabel(label), BorderLayout.NORTH)
+            add(value, BorderLayout.CENTER)
+        }
 
     private fun wrappingValueLabel(): JBLabel =
         JBLabel().apply {
