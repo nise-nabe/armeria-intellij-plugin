@@ -79,12 +79,12 @@ class ArmeriaDocServiceSyncDialog(
             "empty" -> return ValidationInfo(
                 message("route.explorer.sync.error.hostEmpty"),
                 hostField,
-            ).withOKEnabled()
+            )
 
             "invalid" -> return ValidationInfo(
                 message("route.explorer.sync.error.hostInvalid"),
                 hostField,
-            ).withOKEnabled()
+            )
 
             null -> Unit
         }
@@ -92,7 +92,7 @@ class ArmeriaDocServiceSyncDialog(
             return ValidationInfo(
                 message("route.explorer.sync.error.portInvalid"),
                 portField,
-            ).withOKEnabled()
+            )
         }
         return null
     }
