@@ -43,6 +43,30 @@ object ArmeriaGrpcServiceOptionsSupport {
 
     fun hasReflectionHint(hints: List<String>): Boolean = GrpcRouteHint.REFLECTION in hints
 
+    fun implementationNames(
+        serviceExpression: PsiElement?,
+        kind: KnownHttpServiceKind,
+    ): List<String> {
+        if (kind != KnownHttpServiceKind.GRPC) {
+            return emptyList()
+        }
+        return collectPartial(serviceExpression).implementationNames.distinct()
+    }
+
+    fun scalaImplementationNames(
+        registrationText: String?,
+        kind: KnownHttpServiceKind,
+    ): List<String> {
+        if (kind != KnownHttpServiceKind.GRPC || registrationText == null) {
+            return emptyList()
+        }
+        return SCALA_ADD_SERVICE_IMPLEMENTATION
+            .findAll(registrationText)
+            .map { it.groupValues[1] }
+            .distinct()
+            .toList()
+    }
+
     /**
      * Text-scan variant for sources without PSI wiring. Scala registrations are collected by
      * regex over comment-blanked source text, so [registrationText] carries the whole
@@ -66,6 +90,8 @@ object ArmeriaGrpcServiceOptionsSupport {
     }
 
     private val SCALA_UNFRAMED_CALL = Regex("""\.enableUnframedRequests\s*(?:\(\s*([^)]*?)\s*\))?""")
+    private val SCALA_ADD_SERVICE_IMPLEMENTATION =
+        Regex("""\baddServices?\s*\(\s*(?:new\s+)?([A-Za-z_]\w*)""")
 
     private fun scalaUnframedEnabled(text: String): Boolean {
         // The outermost call wins, mirroring collectJava's mergeInner — in a fluent chain the
@@ -81,27 +107,30 @@ object ArmeriaGrpcServiceOptionsSupport {
     }
 
     private fun collect(element: PsiElement?): GrpcServiceOptions {
-        if (element == null) {
-            return GrpcServiceOptions()
-        }
-        val partial =
-            when {
-                element is PsiExpression -> {
-                    collectJava(element, mutableSetOf())
-                }
-
-                ArmeriaKotlinPluginSupport.isKotlinPluginAvailable() -> {
-                    ArmeriaKotlinGrpcServiceOptionsSupport.collect(element, mutableSetOf())
-                }
-
-                else -> {
-                    PartialOptions()
-                }
-            }
+        val partial = collectPartial(element)
         return GrpcServiceOptions(
             unframed = partial.unframed == true,
             reflection = partial.reflection,
         )
+    }
+
+    private fun collectPartial(element: PsiElement?): PartialOptions {
+        if (element == null) {
+            return PartialOptions()
+        }
+        return when {
+            element is PsiExpression -> {
+                collectJava(element, mutableSetOf())
+            }
+
+            ArmeriaKotlinPluginSupport.isKotlinPluginAvailable() -> {
+                ArmeriaKotlinGrpcServiceOptionsSupport.collect(element, mutableSetOf())
+            }
+
+            else -> {
+                PartialOptions()
+            }
+        }
     }
 
     internal fun collectJava(
@@ -147,7 +176,15 @@ object ArmeriaGrpcServiceOptionsSupport {
         }
         if (methodName in ADD_SERVICE_METHODS) {
             val reflection = call.argumentList.expressions.any(::javaLooksLikeReflection)
-            return PartialOptions(reflection = reflection)
+            return PartialOptions(
+                reflection = reflection,
+                implementationNames = call.argumentList.expressions.mapNotNull(::javaImplementationSimpleName),
+            )
+        }
+        if (methodName == "builder") {
+            return PartialOptions(
+                implementationNames = call.argumentList.expressions.mapNotNull(::javaImplementationSimpleName),
+            )
         }
         return PartialOptions()
     }
@@ -168,6 +205,11 @@ object ArmeriaGrpcServiceOptionsSupport {
             "false" -> false
             else -> null
         }
+    }
+
+    private fun javaImplementationSimpleName(expression: PsiExpression): String? {
+        val simpleName = ArmeriaRouteTargetExtractor.extractTarget(expression).substringAfterLast('.')
+        return simpleName.takeIf { it.firstOrNull()?.isUpperCase() == true }
     }
 
     private fun javaLooksLikeReflection(expression: PsiExpression): Boolean {
@@ -205,11 +247,13 @@ object ArmeriaGrpcServiceOptionsSupport {
     internal data class PartialOptions(
         val unframed: Boolean? = null,
         val reflection: Boolean = false,
+        val implementationNames: List<String> = emptyList(),
     ) {
         fun mergeInner(inner: PartialOptions): PartialOptions =
             PartialOptions(
                 unframed = unframed ?: inner.unframed,
                 reflection = reflection || inner.reflection,
+                implementationNames = (implementationNames + inner.implementationNames).distinct(),
             )
     }
 }

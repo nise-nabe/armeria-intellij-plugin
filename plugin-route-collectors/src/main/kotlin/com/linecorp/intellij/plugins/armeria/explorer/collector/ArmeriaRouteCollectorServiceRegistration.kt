@@ -274,6 +274,9 @@ object ArmeriaRouteCollectorServiceRegistration {
         val normalizedPath = parsedPath.path
         val programmaticDecorators = decorators ?: ArmeriaBuilderMetadataSupport.collectProgrammaticDecorators(element, normalizedPath)
         val timeoutHints = ArmeriaBuilderMetadataSupport.collectBuilderTimeoutHints(element)
+        val grpcServiceImplementationNames =
+            ArmeriaGrpcServiceOptionsSupport.implementationNames(serviceExpression, kind) +
+                ArmeriaGrpcServiceOptionsSupport.scalaImplementationNames(registrationText, kind)
         val delegationKind: DelegationKind? =
             if (protocol == RouteProtocol.HTTP) {
                 ArmeriaDelegationSupport.detectDelegation(target, routeMatch)
@@ -304,6 +307,7 @@ object ArmeriaRouteCollectorServiceRegistration {
                 delegationKind = delegationKind,
                 sourceOffset = sourceOffset,
                 fileServiceRoot = if (routeMatch == RouteMatch.FILE_SERVICE) fileServiceRoot else null,
+                grpcServiceImplementationNames = grpcServiceImplementationNames.distinct(),
             )
         return true
     }

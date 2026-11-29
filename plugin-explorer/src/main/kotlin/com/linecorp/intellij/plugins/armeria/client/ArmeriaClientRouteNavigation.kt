@@ -31,12 +31,11 @@ object ArmeriaClientRouteNavigation {
             .nonBlocking<List<ArmeriaRoute>> {
                 ArmeriaClientRouteLinkSupport.matchingRoutes(project, endpoint)
             }.inSmartMode(project)
-            .expireWith(project)
+            .expireWith(parentDisposable ?: project)
+            .expireWhen { project.isDisposed }
             .expireWithPluginUnload()
             .coalesceBy(this, project, "openMatchingRoutes")
-            .let { coordinator ->
-                if (parentDisposable != null) coordinator.expireWith(parentDisposable) else coordinator
-            }.finishOnUiThread(ModalityState.any()) { routes ->
+            .finishOnUiThread(ModalityState.any()) { routes ->
                 when {
                     routes.isEmpty() -> {
                         showEmptyMatch(
@@ -67,12 +66,11 @@ object ArmeriaClientRouteNavigation {
             .nonBlocking<List<ArmeriaClientEndpoint>> {
                 ArmeriaClientRouteLinkSupport.matchingClients(project, route)
             }.inSmartMode(project)
-            .expireWith(project)
+            .expireWith(parentDisposable ?: project)
+            .expireWhen { project.isDisposed }
             .expireWithPluginUnload()
             .coalesceBy(this, project, "openMatchingClients")
-            .let { coordinator ->
-                if (parentDisposable != null) coordinator.expireWith(parentDisposable) else coordinator
-            }.finishOnUiThread(ModalityState.any()) { endpoints ->
+            .finishOnUiThread(ModalityState.any()) { endpoints ->
                 when {
                     endpoints.isEmpty() -> {
                         showEmptyMatch(
