@@ -121,9 +121,7 @@ object ArmeriaSpringBootConfigParser {
                 }
             }
 
-            else -> {
-                Unit
-            }
+            else -> {}
         }
     }
 
