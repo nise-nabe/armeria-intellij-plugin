@@ -7,9 +7,9 @@ dependencies:
 - repo_url: nise-nabe/agent-workflows
   name: agent-workflows
   host: github.com
-  resolved_commit: 8143df31900a2872e292cb06d695c72b6413c0b9
+  resolved_commit: ff4b3609053b8d4f09fbd9ede0f670de30900983
   resolved_ref: main
-  version: 0.1.2
+  version: 0.1.3
   virtual_path: plugins/agent-workflows
   is_virtual: true
   package_type: marketplace_plugin
@@ -37,10 +37,10 @@ dependencies:
     .agents/skills/issue-to-pr/LICENSE: sha256:a0b2667e59d753f416015f78affccb2b13c9201f2574435f9699b485fb291331
     .agents/skills/issue-to-pr/SKILL.md: sha256:e3b13cde066ef085aacb1a075fe84eae542267eedaf266742c111a8815842b46
     .agents/skills/pr-review-response/LICENSE: sha256:a0b2667e59d753f416015f78affccb2b13c9201f2574435f9699b485fb291331
-    .agents/skills/pr-review-response/SKILL.md: sha256:33848de7c8be7db7788e7397ef944a2417da88e74470fada34cd9e74b0e21da0
+    .agents/skills/pr-review-response/SKILL.md: sha256:8714cb14f4471e559cb244f2341c2974b1d0706acedd4d5e399c143a49763eb5
     .agents/skills/workflow-router/LICENSE: sha256:a0b2667e59d753f416015f78affccb2b13c9201f2574435f9699b485fb291331
     .agents/skills/workflow-router/SKILL.md: sha256:283d8247c611f7500155924ed844b8312a4c6124746728482571beb4f2321648
-  content_hash: sha256:84b73fa0b279e4c14967394e2996c8ed94ffa41ec2020ce38293727971b163a4
+  content_hash: sha256:4ec503ef492e89a9f05f6093a3c289dc8824454c777c59ddf5ddef62ab85c1d6
   declared_license: MIT
   carried_licenses:
   - path: .apm/skills/cloud-github/LICENSE
@@ -296,7 +296,7 @@ deployments:
   owners:
   - nise-nabe/agent-workflows/plugins/agent-workflows
   active_owner: nise-nabe/agent-workflows/plugins/agent-workflows
-  content_hash: sha256:33848de7c8be7db7788e7397ef944a2417da88e74470fada34cd9e74b0e21da0
+  content_hash: sha256:8714cb14f4471e559cb244f2341c2974b1d0706acedd4d5e399c143a49763eb5
 - kind: project-relative
   target: copilot
   value: .agents/skills/thermo-nuclear-review
