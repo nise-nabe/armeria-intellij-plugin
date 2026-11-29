@@ -40,7 +40,10 @@ class ArmeriaSpringBootConfigPanel(
     Disposable {
     private var initialRefreshScheduled = false
     private var refreshGeneration = 0
-    private val statusLabel = JBLabel()
+    private val statusLabel =
+        JBLabel().apply {
+            border = JBUI.Borders.emptyBottom(6)
+        }
     private val tableModel = ConfigTableModel()
     private val configTable =
         JBTable(tableModel).apply {

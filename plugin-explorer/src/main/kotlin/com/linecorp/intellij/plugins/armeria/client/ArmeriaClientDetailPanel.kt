@@ -52,18 +52,8 @@ class ArmeriaClientDetailPanel(
             )
         transportRow = labeledField(message("client.explorer.detail.transport"), detailTransport)
         endpointGroupRow = labeledField(message("client.explorer.detail.endpointGroup"), detailEndpointGroup)
-        metadataBlock =
-            detailSection(
-                message("client.explorer.detail.block.metadata"),
-                formBody(transportRow, endpointGroupRow),
-            )
-        decoratorsBlock =
-            detailSection(
-                message("client.explorer.detail.block.decorators"),
-                JPanel(BorderLayout()).apply {
-                    add(detailDecorators, BorderLayout.CENTER)
-                },
-            )
+        metadataBlock = formBody(transportRow, endpointGroupRow)
+        decoratorsBlock = labeledField(message("client.explorer.detail.decorators"), detailDecorators)
 
         val actionRow =
             JPanel(FlowLayout(FlowLayout.LEFT, 0, 0)).apply {
@@ -74,7 +64,7 @@ class ArmeriaClientDetailPanel(
         val sectionsPanel =
             JPanel(
                 com.intellij.ui.components.panels
-                    .VerticalLayout(JBUI.scale(10)),
+                    .VerticalLayout(JBUI.scale(12)),
             ).apply {
                 add(detailSection(message("client.explorer.detail.block.overview"), overviewBody))
                 add(metadataBlock)
@@ -146,13 +136,7 @@ class ArmeriaClientDetailPanel(
     ): JPanel =
         JPanel(BorderLayout()).apply {
             add(TitledSeparator(title), BorderLayout.NORTH)
-            add(
-                JPanel(BorderLayout()).apply {
-                    border = JBUI.Borders.emptyLeft(12)
-                    add(body, BorderLayout.CENTER)
-                },
-                BorderLayout.CENTER,
-            )
+            add(body, BorderLayout.CENTER)
         }
 
     private fun formBody(vararg rows: JComponent): JPanel {

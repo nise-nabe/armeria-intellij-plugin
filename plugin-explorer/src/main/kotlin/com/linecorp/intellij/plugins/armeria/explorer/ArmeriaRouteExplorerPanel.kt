@@ -24,6 +24,7 @@ import com.intellij.ui.components.JBTextField
 import com.intellij.ui.treeStructure.Tree
 import com.intellij.util.concurrency.AppExecutorUtil
 import com.intellij.util.ui.JBUI
+import com.intellij.util.ui.UIUtil
 import com.linecorp.intellij.plugins.armeria.explorer.collector.ArmeriaRouteAnalysisCollector
 import com.linecorp.intellij.plugins.armeria.explorer.docservice.ArmeriaDocServiceDebugFormUrl
 import com.linecorp.intellij.plugins.armeria.explorer.model.ArmeriaRoute
@@ -91,7 +92,8 @@ class ArmeriaRouteExplorerPanel(
         )
     private val detailFootnote =
         JBLabel(message("route.explorer.footnote.static")).apply {
-            foreground = JBUI.CurrentTheme.Label.disabledForeground()
+            foreground = UIUtil.getContextHelpForeground()
+            border = ArmeriaExplorerUi.footerBorder()
         }
 
     init {
@@ -297,7 +299,7 @@ class ArmeriaRouteExplorerPanel(
 
         val detailPanel =
             JPanel(BorderLayout()).apply {
-                border = JBUI.Borders.empty(8)
+                border = ArmeriaExplorerUi.detailAreaBorder(verticalSplit = true)
                 add(
                     JBScrollPane(
                         routeDetailPanel,
@@ -351,6 +353,7 @@ class ArmeriaRouteExplorerPanel(
                 splitter.orientation = vertical
                 splitter.proportion = if (horizontal) 0.7f else 0.55f
             }
+            detailPanel.border = ArmeriaExplorerUi.detailAreaBorder(verticalSplit = vertical)
         }
         contentPanel.addComponentListener(
             object : ComponentAdapter() {

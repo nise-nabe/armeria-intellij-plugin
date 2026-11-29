@@ -126,13 +126,7 @@ class ArmeriaRouteDetailPanel(
                 labeledField(handlerFieldLabel, detailHandler),
                 definitionRow,
             )
-        attachmentsBlock =
-            detailSection(
-                message("route.explorer.detail.block.attachments"),
-                JPanel(BorderLayout()).apply {
-                    add(detailAttachments, BorderLayout.CENTER)
-                },
-            )
+        attachmentsBlock = labeledField(message("route.explorer.detail.attachments"), detailAttachments)
 
         val actionRow =
             JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(8), 0)).apply {
@@ -146,11 +140,11 @@ class ArmeriaRouteDetailPanel(
         val sectionsPanel =
             JPanel(
                 com.intellij.ui.components.panels
-                    .VerticalLayout(JBUI.scale(10)),
+                    .VerticalLayout(JBUI.scale(12)),
             ).apply {
                 add(detailSection(message("route.explorer.detail.block.overview"), overviewBody))
-                add(detailSection(message("route.explorer.detail.block.registration"), registrationBody))
-                add(detailSection(message("route.explorer.detail.block.implementation"), implementationBody))
+                add(registrationBody)
+                add(implementationBody)
                 add(attachmentsBlock)
             }
         add(
@@ -272,13 +266,7 @@ class ArmeriaRouteDetailPanel(
     ): JPanel =
         JPanel(BorderLayout()).apply {
             add(TitledSeparator(title), BorderLayout.NORTH)
-            add(
-                JPanel(BorderLayout()).apply {
-                    border = JBUI.Borders.emptyLeft(12)
-                    add(body, BorderLayout.CENTER)
-                },
-                BorderLayout.CENTER,
-            )
+            add(body, BorderLayout.CENTER)
         }
 
     private fun formBody(vararg rows: JComponent): JPanel {

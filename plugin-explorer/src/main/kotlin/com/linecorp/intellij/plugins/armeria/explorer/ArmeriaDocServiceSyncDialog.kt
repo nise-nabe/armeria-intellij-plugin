@@ -2,6 +2,7 @@ package com.linecorp.intellij.plugins.armeria.explorer
 
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
+import com.intellij.openapi.ui.ValidationInfo
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBTextField
 import com.intellij.util.ui.FormBuilder
@@ -67,31 +68,31 @@ class ArmeriaDocServiceSyncDialog(
             }.addLabeledComponent(message("route.explorer.sync.host.prompt"), hostField)
             .addLabeledComponent(message("route.explorer.sync.port.prompt"), portField)
             .addLabeledComponent(message("route.explorer.sync.mountPath.prompt"), mountPathField)
-            .addComponent(useHttpsCheckBox)
+            .addComponentToRightColumn(useHttpsCheckBox)
             .panel
             .apply {
                 preferredSize = Dimension(JBUI.scale(420), preferredSize.height)
             }
 
-    override fun doValidate(): com.intellij.openapi.ui.ValidationInfo? {
+    override fun doValidate(): ValidationInfo? {
         when (ArmeriaDocServiceEndpointValidator.validateHost(host)) {
-            "empty" -> return com.intellij.openapi.ui.ValidationInfo(
+            "empty" -> return ValidationInfo(
                 message("route.explorer.sync.error.hostEmpty"),
                 hostField,
-            )
+            ).withOKEnabled()
 
-            "invalid" -> return com.intellij.openapi.ui.ValidationInfo(
+            "invalid" -> return ValidationInfo(
                 message("route.explorer.sync.error.hostInvalid"),
                 hostField,
-            )
+            ).withOKEnabled()
 
             null -> Unit
         }
         if (ArmeriaDocServiceEndpointValidator.validatePort(portText) == null) {
-            return com.intellij.openapi.ui.ValidationInfo(
+            return ValidationInfo(
                 message("route.explorer.sync.error.portInvalid"),
                 portField,
-            )
+            ).withOKEnabled()
         }
         return null
     }

@@ -17,6 +17,7 @@ import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTextField
 import com.intellij.util.concurrency.AppExecutorUtil
 import com.intellij.util.ui.JBUI
+import com.linecorp.intellij.plugins.armeria.explorer.ArmeriaExplorerUi
 import com.linecorp.intellij.plugins.armeria.explorer.ArmeriaGenerateClientHttpRequestAction
 import com.linecorp.intellij.plugins.armeria.explorer.navigation.ArmeriaRouteNavigation
 import com.linecorp.intellij.plugins.armeria.message
@@ -168,7 +169,7 @@ class ArmeriaClientExplorerPanel(
 
         val detailPanel =
             JPanel(BorderLayout()).apply {
-                border = JBUI.Borders.empty(8)
+                border = ArmeriaExplorerUi.detailAreaBorder(verticalSplit = true)
                 add(
                     JBScrollPane(
                         clientDetailPanel,
@@ -215,6 +216,7 @@ class ArmeriaClientExplorerPanel(
                 splitter.orientation = vertical
                 splitter.proportion = if (horizontal) 0.65f else 0.55f
             }
+            detailPanel.border = ArmeriaExplorerUi.detailAreaBorder(verticalSplit = vertical)
         }
         contentPanel.addComponentListener(
             object : ComponentAdapter() {
