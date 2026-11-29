@@ -10,9 +10,11 @@ import com.intellij.util.ui.JBUI
 import com.linecorp.intellij.plugins.armeria.message
 import java.awt.BorderLayout
 import java.awt.FlowLayout
+import java.awt.Rectangle
 import javax.swing.JComponent
 import javax.swing.JPanel
 import javax.swing.UIManager
+import javax.swing.text.DefaultCaret
 
 class ArmeriaClientDetailPanel(
     private val openMatchingRoute: (ArmeriaClientEndpoint) -> Unit = {},
@@ -174,6 +176,11 @@ class ArmeriaClientDetailPanel(
             border = JBUI.Borders.empty()
             font = UIManager.getFont("Label.font")
             foreground = UIManager.getColor("Label.foreground")
+            caret =
+                object : DefaultCaret() {
+                    // Read-only values must not move the surrounding detail scroll position.
+                    override fun adjustVisibility(rect: Rectangle?) = Unit
+                }
         }
 
     private fun wrappingValueLabel(): JBLabel =
