@@ -79,12 +79,12 @@ class ArmeriaDocServiceSyncDialog(
             "empty" -> return ValidationInfo(
                 message("route.explorer.sync.error.hostEmpty"),
                 hostField,
-            )
+            ).withOKEnabled()
 
             "invalid" -> return ValidationInfo(
                 message("route.explorer.sync.error.hostInvalid"),
                 hostField,
-            )
+            ).withOKEnabled()
 
             null -> Unit
         }
@@ -92,9 +92,18 @@ class ArmeriaDocServiceSyncDialog(
             return ValidationInfo(
                 message("route.explorer.sync.error.portInvalid"),
                 portField,
-            )
+            ).withOKEnabled()
         }
         return null
+    }
+
+    override fun doOKAction() {
+        if (ArmeriaDocServiceEndpointValidator.validateHost(host) != null ||
+            ArmeriaDocServiceEndpointValidator.validatePort(portText) == null
+        ) {
+            return
+        }
+        super.doOKAction()
     }
 
     private data class ListenPortChoice(
