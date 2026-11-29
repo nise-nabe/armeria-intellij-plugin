@@ -13,6 +13,7 @@ import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression
 import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.KtThisExpression
 import org.jetbrains.kotlin.psi.KtTreeVisitorVoid
 
 object ArmeriaKotlinAthenzServiceSupport {
@@ -226,6 +227,10 @@ object ArmeriaKotlinAthenzServiceSupport {
             ?: (call.valueArguments.firstOrNull()?.getArgumentExpression() as? KtLambdaExpression)
 
     private fun isAthenzBuilderMutation(call: KtCallExpression): Boolean {
+        val receiver = receiverForCall(call)
+        if (receiver != null && receiver !is KtThisExpression) {
+            return false
+        }
         val callee = call.calleeExpression ?: return false
         var sawResolution = false
         for (reference in callee.references) {
@@ -238,7 +243,7 @@ object ArmeriaKotlinAthenzServiceSupport {
                 return true
             }
         }
-        return !sawResolution && receiverForCall(call) == null
+        return !sawResolution
     }
 
     private fun extractKotlinStringValue(
