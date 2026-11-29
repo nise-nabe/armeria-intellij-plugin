@@ -1,0 +1,8 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <microservices.endpointsProvider
+                implementation="com.linecorp.intellij.plugins.armeria.explorer.endpoints.ArmeriaEndpointsProvider"/>
+        <microservices.endpointsProvider
+                implementation="com.linecorp.intellij.plugins.armeria.client.ArmeriaClientEndpointsProvider"/>
+    </extensions>
+</idea-plugin>

@@ -17,6 +17,7 @@
     <depends optional="true" config-file="yaml-integration.xml">org.jetbrains.plugins.yaml</depends>
     <depends optional="true" config-file="properties-integration.xml">com.intellij.properties</depends>
     <depends optional="true" config-file="scala-integration.xml">org.intellij.scala</depends>
+    <depends optional="true" config-file="microservices-integration.xml">com.intellij.microservices.jvm</depends>
 
     <extensions defaultExtensionNs="org.jetbrains.kotlin">
         <supportsKotlinPluginMode supportsK2="true"/>
@@ -193,10 +194,6 @@
         <codeInsight.lineMarkerProvider language="JAVA"
                                         implementationClass="com.linecorp.intellij.plugins.armeria.test.ArmeriaJUnitServerExtensionLineMarkerProvider" />
         <gotoRelatedProvider implementation="com.linecorp.intellij.plugins.armeria.editor.ArmeriaRouteGotoRelatedProvider" />
-        <microservices.endpointsProvider
-                implementation="com.linecorp.intellij.plugins.armeria.explorer.endpoints.ArmeriaEndpointsProvider"/>
-        <microservices.endpointsProvider
-                implementation="com.linecorp.intellij.plugins.armeria.client.ArmeriaClientEndpointsProvider"/>
         <fileBasedIndex implementation="com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaReferenceFileIndex"/>
 
         <!-- Debugger renderers (string FQCNs only; Armeria types load in the debuggee) -->
