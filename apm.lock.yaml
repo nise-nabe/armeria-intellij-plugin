@@ -243,17 +243,17 @@ dependencies:
 - repo_url: nise-nabe/gradle-tapi-mcp-server
   name: gradle-tapi-mcp
   host: github.com
-  resolved_commit: 6bea3276b1599ce4475002f28be410f6a6975d42
+  resolved_commit: 14cc2638cc084a6eb4cd11b06827dd13cc540f27
   resolved_ref: main
   version: 0.16.1
   virtual_path: plugins/gradle-tapi-mcp
   is_virtual: true
   package_type: agent_plugin
-  content_hash: sha256:ed8b5f302c5fd0175bb79e46cad0f92689038b98ee3ca80c996d9dd27f742913
+  content_hash: sha256:645b258904a88dd789a5261b415ca8ba67e56345fcbe273a1dbeda4151895149
   native_plugin:
     name: gradle-tapi-mcp
     root: .agents/plugins/gradle-tapi-mcp
-    fingerprint: sha256:ed8b5f302c5fd0175bb79e46cad0f92689038b98ee3ca80c996d9dd27f742913
+    fingerprint: sha256:645b258904a88dd789a5261b415ca8ba67e56345fcbe273a1dbeda4151895149
     marketplace:
       name: apm-p-3897ae30
       path: ./.agents/plugins
