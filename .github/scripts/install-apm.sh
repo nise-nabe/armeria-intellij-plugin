@@ -6,6 +6,13 @@ readonly INSTALL_ROOT="${HOME}/.local/share/apm-cli"
 readonly INSTALL_DIR="${INSTALL_ROOT}/v${APM_VERSION}"
 readonly MAX_DOWNLOAD_ATTEMPTS=2
 
+for required_tool in curl tar; do
+  if ! command -v "${required_tool}" >/dev/null 2>&1; then
+    echo "${required_tool} is required to install APM but was not found on PATH." >&2
+    exit 1
+  fi
+done
+
 case "$(uname -s)" in
   Linux) os="linux" ;;
   Darwin) os="darwin" ;;
