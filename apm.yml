@@ -14,6 +14,12 @@ dependencies:
     - git: nise-nabe/agent-workflows
       path: plugins/agent-workflows
       ref: main
+    - git: gradle/gradle-skills
+      path: skills/gradle-best-practices
+      ref: main
+    - git: gradle/gradle-skills
+      path: skills/gradle-wrapper-upgrade
+      ref: main
   mcp:
     - name: gradle
       registry: false
