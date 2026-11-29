@@ -6,6 +6,7 @@ import com.intellij.psi.PsiLiteralExpression
 import com.intellij.psi.PsiMethodCallExpression
 import com.intellij.psi.PsiReferenceExpression
 import com.intellij.psi.PsiVariable
+import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaAthenzServiceSupport
 import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaRouteCollectionMetrics
 import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaRouteSupport
 import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaRouteTargetExtractor
@@ -27,6 +28,7 @@ object ArmeriaDecoratorSupport {
             "LoggingService" to DecoratorInfo("route.explorer.decorator.logging", "route.explorer.observability.logging"),
             "CorsService" to DecoratorInfo("route.explorer.decorator.cors"),
             "AuthService" to DecoratorInfo("route.explorer.decorator.auth", "route.explorer.observability.auth"),
+            "AthenzService" to DecoratorInfo("route.explorer.decorator.athenz", "route.explorer.observability.auth"),
             "MetricCollectingService" to DecoratorInfo("route.explorer.decorator.metrics", "route.explorer.observability.metrics"),
             "EncodingService" to DecoratorInfo("route.explorer.decorator.encoding"),
             "DecodingService" to DecoratorInfo("route.explorer.decorator.decoding"),
@@ -168,12 +170,13 @@ object ArmeriaDecoratorSupport {
                 arguments.isNotEmpty() -> arguments[0]
                 else -> return null
             }
+        val athenzLabel = ArmeriaAthenzServiceSupport.extract(decoratorArgument)?.let(ArmeriaAthenzServiceSupport::label)
         val target =
             when (decoratorArgument) {
                 is PsiClassObjectAccessExpression -> decoratorArgument.text
                 else -> ArmeriaRouteTargetExtractor.extractTarget(decoratorArgument)
             }
-        return DecoratorCandidate(labelDecorator(target), pathPattern)
+        return DecoratorCandidate(athenzLabel ?: labelDecorator(target), pathPattern)
     }
 
     private fun extractJavaPathPattern(expression: PsiExpression): String? =

@@ -94,6 +94,15 @@
                          implementationClass="com.linecorp.intellij.plugins.armeria.inspection.ArmeriaServerDecoratorInspection" />
         <localInspection language="JAVA"
                          bundle="messages.ArmeriaBundle"
+                         key="inspection.athenz.service.display.name"
+                         groupBundle="messages.ArmeriaBundle"
+                         groupKey="inspection.group.armeria"
+                         shortName="ArmeriaAthenzService"
+                         enabledByDefault="true"
+                         level="WEAK WARNING"
+                         implementationClass="com.linecorp.intellij.plugins.armeria.inspection.ArmeriaAthenzServiceInspection" />
+        <localInspection language="JAVA"
+                         bundle="messages.ArmeriaBundle"
                          key="inspection.parameters.flag.display.name"
                          groupBundle="messages.ArmeriaBundle"
                          groupKey="inspection.group.armeria"

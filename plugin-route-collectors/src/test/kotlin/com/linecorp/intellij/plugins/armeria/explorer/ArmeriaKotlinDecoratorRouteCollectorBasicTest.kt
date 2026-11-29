@@ -9,6 +9,7 @@ import kotlin.test.assertNotNull as kotlinAssertNotNull
 class ArmeriaKotlinDecoratorRouteCollectorBasicTest : ArmeriaFixtureTestBase() {
     override fun registerArmeriaStubs() {
         registerKotlinRouteCollectorStubs()
+        registerAthenzStubs()
     }
 
     fun testCollectProgrammaticDecoratorOnKotlinServiceRegistration() {
@@ -44,6 +45,83 @@ class ArmeriaKotlinDecoratorRouteCollectorBasicTest : ArmeriaFixtureTestBase() {
         val serviceRoute = routes.firstOrNull { it.path == "/api" && it.routeMatch == RouteMatch.SERVICE }
         kotlinAssertNotNull(serviceRoute)
         assertEquals(listOf("CORS", "Logging"), serviceRoute.decorators)
+    }
+
+    fun testCollectAthenzDecoratorWithActionAndResource() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            import com.linecorp.armeria.server.Server
+            import com.linecorp.armeria.server.athenz.AthenzService
+
+            fun main() {
+                Server.builder()
+                    .decorator(
+                        AthenzService.builder(null)
+                            .action("read")
+                            .resource("users")
+                            .newDecorator(),
+                    )
+                    .service("/api", HelloService())
+                    .build()
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass(
+            """
+            package example;
+
+            public class HelloService {
+            }
+            """.trimIndent(),
+        )
+
+        val routes = ArmeriaRouteCollector.collect(project)
+
+        val serviceRoute = routes.firstOrNull { it.path == "/api" && it.routeMatch == RouteMatch.SERVICE }
+        kotlinAssertNotNull(serviceRoute)
+        assertEquals(listOf("Athenz (action: read, resource: users)"), serviceRoute.decorators)
+    }
+
+    fun testCollectAthenzDecoratorWithHeaderResourceProvider() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            import com.linecorp.armeria.server.Server
+            import com.linecorp.armeria.server.athenz.AthenzResourceProvider
+            import com.linecorp.armeria.server.athenz.AthenzService
+
+            fun main() {
+                Server.builder()
+                    .decorator(
+                        AthenzService.builder(null)
+                            .action("read")
+                            .resourceProvider(AthenzResourceProvider.ofHeader("X-Resource-Id"))
+                            .newDecorator(),
+                    )
+                    .service("/api", HelloService())
+                    .build()
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass(
+            """
+            package example;
+
+            public class HelloService {
+            }
+            """.trimIndent(),
+        )
+
+        val routes = ArmeriaRouteCollector.collect(project)
+
+        val serviceRoute = routes.firstOrNull { it.path == "/api" && it.routeMatch == RouteMatch.SERVICE }
+        kotlinAssertNotNull(serviceRoute)
+        assertEquals(listOf("Athenz (action: read, resource provider: header: X-Resource-Id)"), serviceRoute.decorators)
     }
 
     fun testCollectProgrammaticDecoratorWithNewDecoratorFactory() {

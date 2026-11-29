@@ -136,6 +136,10 @@ data class ArmeriaRoute(
                     append(' ')
                     append(virtualHostName)
                 }
+                if (decorators.isNotEmpty()) {
+                    append(' ')
+                    append(decorators.joinToString(" "))
+                }
                 if (contentHints.isNotEmpty()) {
                     append(' ')
                     append(contentHints.joinToString(" ") { GrpcRouteHint.presentable(it) })
