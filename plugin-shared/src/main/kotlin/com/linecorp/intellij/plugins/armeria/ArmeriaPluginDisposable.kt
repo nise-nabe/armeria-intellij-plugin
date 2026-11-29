@@ -30,4 +30,4 @@ class ArmeriaPluginDisposable : Disposable {
 
 fun pluginUnloadDisposable(): ArmeriaPluginDisposable = ApplicationManager.getApplication().getService(ArmeriaPluginDisposable::class.java)
 
-fun <T> NonBlockingReadAction<T>.expireWithPluginUnload(): NonBlockingReadAction<T> = expireWith(pluginUnloadDisposable())
+fun <T> NonBlockingReadAction<T>.expireWithPluginUnload(): NonBlockingReadAction<T> = expireWhen { pluginUnloadDisposable().isDisposed }

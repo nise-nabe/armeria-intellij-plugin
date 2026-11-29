@@ -18,7 +18,7 @@ internal object ArmeriaScalaClientCollector {
         )
     private val SIMPLE_CLIENT_ENDPOINT_PATTERN =
         Regex(
-            """\b($CLIENT_SIMPLE_NAMES_PATTERN)\s*\.\s*($FACTORY_METHODS_PATTERN)\s*\(\s*"([^"]+)"\s*\)""",
+            """\b([A-Za-z_]\w*)\s*\.\s*($FACTORY_METHODS_PATTERN)\s*\(\s*"([^"]+)"\s*\)""",
         )
 
     fun collect(
@@ -45,7 +45,7 @@ internal object ArmeriaScalaClientCollector {
     ) {
         val scan = ArmeriaScalaTextSupport.scanScalaText(contents)
         val filePath = file.virtualFile?.path ?: return
-        val importedClientClasses = parseScalaArmeriaClientImports(contents)
+        val importedClientClasses = parseScalaArmeriaClientImports(scan.textWithoutComments)
         val matches = mutableListOf<ClientEndpointMatch>()
         val qualifiedFactoryOpenParens = mutableSetOf<Int>()
         for (match in QUALIFIED_CLIENT_ENDPOINT_PATTERN.findAll(scan.textWithoutComments)) {
@@ -94,7 +94,7 @@ internal object ArmeriaScalaClientCollector {
                     offset = offset,
                     factoryOpenParenOffset = factoryOpenParen,
                     protocol = protocol,
-                    target = simpleName,
+                    target = fqcn.substringAfterLast('.'),
                     uri = match.groupValues[3],
                 )
         }
@@ -126,16 +126,70 @@ internal object ArmeriaScalaClientCollector {
 
     private fun parseScalaArmeriaClientImports(contents: String): Map<String, String> {
         val imports = mutableMapOf<String, String>()
-        val importPattern = Regex("""import\s+([\w.]+)""")
-        for (match in importPattern.findAll(contents)) {
-            val fqcn = match.groupValues[1]
-            if (fqcn.startsWith(ArmeriaClientSupport.ARMERIA_CLIENT_PACKAGE_PREFIX) &&
-                ArmeriaClientSupport.protocolForClass(fqcn) != null
-            ) {
-                imports[fqcn.substringAfterLast('.')] = fqcn
+        val groupedImportPattern = Regex("""\bimport\s+([\w.]+)\.\{([^}]+)}""")
+        for (match in groupedImportPattern.findAll(contents)) {
+            val packageName = match.groupValues[1]
+            for (selector in match.groupValues[2].split(',')) {
+                addGroupedImportSelector(imports, packageName, selector.trim())
             }
         }
+        val importPattern = Regex("""\bimport\s+([\w.]+)""")
+        for (match in importPattern.findAll(contents)) {
+            val fqcn = match.groupValues[1].trimEnd('.')
+            if (fqcn.endsWith("._")) {
+                addWildcardImport(imports, fqcn.removeSuffix("._"))
+                continue
+            }
+            addImportIfArmeriaClient(imports, fqcn.substringAfterLast('.'), fqcn)
+        }
         return imports
+    }
+
+    private fun addGroupedImportSelector(
+        imports: MutableMap<String, String>,
+        packageName: String,
+        selector: String,
+    ) {
+        if (selector.isEmpty()) {
+            return
+        }
+        if (selector == "_") {
+            addWildcardImport(imports, packageName)
+            return
+        }
+        val renameMatch = Regex("""^([\w.]+)\s*(?:=>|\bas\b)\s*([\w_]+)$""").find(selector)
+        if (renameMatch != null) {
+            val importedName = renameMatch.groupValues[1]
+            val alias = renameMatch.groupValues[2]
+            if (alias != "_") {
+                addImportIfArmeriaClient(imports, alias, "$packageName.$importedName")
+            }
+            return
+        }
+        addImportIfArmeriaClient(imports, selector.substringAfterLast('.'), "$packageName.$selector")
+    }
+
+    private fun addWildcardImport(
+        imports: MutableMap<String, String>,
+        packageName: String,
+    ) {
+        for (simpleName in ArmeriaClientSupport.clientSimpleNames()) {
+            addImportIfArmeriaClient(imports, simpleName, "$packageName.$simpleName")
+        }
+    }
+
+    private fun addImportIfArmeriaClient(
+        imports: MutableMap<String, String>,
+        referenceName: String,
+        fqcn: String,
+    ) {
+        if (referenceName.isBlank() ||
+            !fqcn.startsWith(ArmeriaClientSupport.ARMERIA_CLIENT_PACKAGE_PREFIX) ||
+            ArmeriaClientSupport.protocolForClass(fqcn) == null
+        ) {
+            return
+        }
+        imports[referenceName] = fqcn
     }
 
     private fun conversionProtocolAfterFactory(

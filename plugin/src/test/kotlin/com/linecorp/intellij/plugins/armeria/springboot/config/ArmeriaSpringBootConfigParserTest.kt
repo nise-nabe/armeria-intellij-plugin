@@ -525,6 +525,41 @@ class ArmeriaSpringBootConfigParserTest {
     }
 
     @Test
+    fun parseYaml_flowStyleMappingAndSequence() {
+        val m =
+            ArmeriaSpringBootConfigParser.flattenYaml(
+                """
+                armeria: {ports: [{port: 8080, protocols: [http, https]}], docs-path: /docs}
+                server: {port: 8081}
+                """.trimIndent(),
+            )
+
+        assertEquals("8080", m["armeria.ports[0].port"])
+        assertEquals("http", m["armeria.ports[0].protocols[0]"])
+        assertEquals("https", m["armeria.ports[0].protocols[1]"])
+        assertEquals("/docs", m["armeria.docs-path"])
+        assertEquals("8081", m["server.port"])
+    }
+
+    @Test
+    fun parseYaml_flowStyleNestedUnderBlockKeys() {
+        val m =
+            ArmeriaSpringBootConfigParser.flattenYaml(
+                """
+                armeria:
+                  ports: [{port: 8080}, {port: 9090, protocols: [http]}]
+                  internal-services: {include: [docs, health]}
+                """.trimIndent(),
+            )
+
+        assertEquals("8080", m["armeria.ports[0].port"])
+        assertEquals("9090", m["armeria.ports[1].port"])
+        assertEquals("http", m["armeria.ports[1].protocols[0]"])
+        assertEquals("docs", m["armeria.internal-services.include[0]"])
+        assertEquals("health", m["armeria.internal-services.include[1]"])
+    }
+
+    @Test
     fun portConflict_detectedThroughBareDashAndAnchoredYaml() {
         val m =
             ArmeriaSpringBootConfigParser.flattenYaml(

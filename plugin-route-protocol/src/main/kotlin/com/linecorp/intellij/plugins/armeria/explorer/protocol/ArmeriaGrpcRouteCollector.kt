@@ -33,7 +33,7 @@ object ArmeriaGrpcRouteCollector {
         }
         val seenProtoRoutes = mutableSetOf<String>()
         val protoStartIndex = routes.size
-        for (virtualFile in FilenameIndex.getAllFilesByExt(project, "proto", scope)) {
+        for (virtualFile in FilenameIndex.getAllFilesByExt(project, "proto", scope).sortedBy { it.path }) {
             ArmeriaRouteCollectionMetrics.current()?.filesScanned?.incrementAndGet()
             val psiFile = PsiManager.getInstance(project).findFile(virtualFile) ?: continue
             collectFromProtoFile(psiFile, routes, seenProtoRoutes)
@@ -135,18 +135,70 @@ object ArmeriaGrpcRouteCollector {
         if (grpcServiceNodes.isEmpty()) {
             return
         }
-        val unframedEnabled =
+        val allServicesUnframed =
             grpcServiceNodes.all { ArmeriaGrpcServiceOptionsSupport.hasUnframedHint(it.contentHints) }
-        if (!unframedEnabled) {
-            return
-        }
+        val unframedImplementationNames =
+            grpcServiceNodes
+                .filter { ArmeriaGrpcServiceOptionsSupport.hasUnframedHint(it.contentHints) }
+                .flatMap { it.grpcServiceImplementationNames }
+        val framedImplementationNames =
+            grpcServiceNodes
+                .filterNot { ArmeriaGrpcServiceOptionsSupport.hasUnframedHint(it.contentHints) }
+                .flatMap { it.grpcServiceImplementationNames }
+        val hasImplementationMetadata =
+            unframedImplementationNames.isNotEmpty() || framedImplementationNames.isNotEmpty()
         for (index in protoStartIndex until routes.size) {
             val route = routes[index]
             if (!isGrpcMethodRoute(route) || GrpcRouteHint.UNFRAMED in route.contentHints) {
                 continue
             }
-            routes[index] = route.copy(contentHints = route.contentHints + GrpcRouteHint.UNFRAMED)
+            val protoServiceName =
+                route.path
+                    .trim('/')
+                    .substringBefore('/')
+                    .substringAfterLast('.')
+            val matchesUnframed = serviceNameMatches(protoServiceName, unframedImplementationNames)
+            val matchesFramed = serviceNameMatches(protoServiceName, framedImplementationNames)
+            val annotateUnframed =
+                when {
+                    matchesUnframed && !matchesFramed -> true
+                    matchesUnframed || matchesFramed -> false
+                    else -> !hasImplementationMetadata && allServicesUnframed
+                }
+            if (annotateUnframed) {
+                routes[index] = route.copy(contentHints = route.contentHints + GrpcRouteHint.UNFRAMED)
+            }
         }
+    }
+
+    private fun serviceNameMatches(
+        protoServiceName: String,
+        implementationNames: List<String>,
+    ): Boolean {
+        val normalizedProtoName = normalizedGrpcServiceName(protoServiceName)
+        return normalizedProtoName.isNotEmpty() &&
+            implementationNames.any { normalizedGrpcServiceName(it) == normalizedProtoName }
+    }
+
+    private fun normalizedGrpcServiceName(name: String): String {
+        var normalized = name.substringAfterLast('.').substringAfterLast('$').lowercase()
+        val suffixes =
+            listOf(
+                "grpcservice",
+                "serviceimplbase",
+                "serviceimpl",
+                "implbase",
+                "impl",
+                "grpc",
+                "service",
+            )
+        while (true) {
+            val suffix =
+                suffixes.firstOrNull { normalized.endsWith(it) && normalized.length > it.length }
+                    ?: break
+            normalized = normalized.removeSuffix(suffix)
+        }
+        return normalized.replace("grpc", "")
     }
 
     private fun isGrpcMethodRoute(route: ArmeriaRoute): Boolean =
