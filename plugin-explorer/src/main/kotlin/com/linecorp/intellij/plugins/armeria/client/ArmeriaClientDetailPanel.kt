@@ -1,11 +1,11 @@
 package com.linecorp.intellij.plugins.armeria.client
 
-import com.intellij.openapi.util.text.StringUtil
 import com.intellij.ui.TitledSeparator
 import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.FormBuilder
 import com.intellij.util.ui.JBUI
+import com.linecorp.intellij.plugins.armeria.explorer.ArmeriaExplorerUi
 import com.linecorp.intellij.plugins.armeria.message
 import java.awt.BorderLayout
 import java.awt.FlowLayout
@@ -22,14 +22,14 @@ class ArmeriaClientDetailPanel(
         }
 
     private val detailClientType = JBLabel()
-    private val detailUri = wrappingValueLabel()
+    private val detailUri = ArmeriaExplorerUi.wrappingValueArea()
     private val detailHttpMethod = JBLabel()
-    private val detailRequestPath = wrappingValueLabel()
-    private val detailTarget = wrappingValueLabel()
+    private val detailRequestPath = ArmeriaExplorerUi.wrappingValueArea()
+    private val detailTarget = ArmeriaExplorerUi.wrappingValueArea()
     private val detailModule = JBLabel()
     private val detailTransport = JBLabel()
-    private val detailEndpointGroup = wrappingValueLabel()
-    private val detailDecorators = wrappingValueLabel()
+    private val detailEndpointGroup = ArmeriaExplorerUi.wrappingValueArea()
+    private val detailDecorators = ArmeriaExplorerUi.wrappingValueArea()
 
     private val httpMethodRow: JPanel
     private val requestPathRow: JPanel
@@ -40,30 +40,20 @@ class ArmeriaClientDetailPanel(
 
     init {
         httpMethodRow = labeledField(message("client.explorer.detail.httpMethod"), detailHttpMethod)
-        requestPathRow = labeledField(message("client.explorer.detail.requestPath"), detailRequestPath)
+        requestPathRow = stackedField(message("client.explorer.detail.requestPath"), detailRequestPath)
         val overviewBody =
             formBody(
                 labeledField(message("client.explorer.detail.clientType"), detailClientType),
-                labeledField(message("client.explorer.detail.uri"), detailUri),
+                stackedField(message("client.explorer.detail.uri"), detailUri),
                 httpMethodRow,
                 requestPathRow,
-                labeledField(message("client.explorer.detail.target"), detailTarget),
+                stackedField(message("client.explorer.detail.target"), detailTarget),
                 labeledField(message("client.explorer.detail.module"), detailModule),
             )
         transportRow = labeledField(message("client.explorer.detail.transport"), detailTransport)
-        endpointGroupRow = labeledField(message("client.explorer.detail.endpointGroup"), detailEndpointGroup)
-        metadataBlock =
-            detailSection(
-                message("client.explorer.detail.block.metadata"),
-                formBody(transportRow, endpointGroupRow),
-            )
-        decoratorsBlock =
-            detailSection(
-                message("client.explorer.detail.block.decorators"),
-                JPanel(BorderLayout()).apply {
-                    add(detailDecorators, BorderLayout.CENTER)
-                },
-            )
+        endpointGroupRow = stackedField(message("client.explorer.detail.endpointGroup"), detailEndpointGroup)
+        metadataBlock = formBody(transportRow, endpointGroupRow)
+        decoratorsBlock = stackedField(message("client.explorer.detail.decorators"), detailDecorators)
 
         val actionRow =
             JPanel(FlowLayout(FlowLayout.LEFT, 0, 0)).apply {
@@ -74,7 +64,7 @@ class ArmeriaClientDetailPanel(
         val sectionsPanel =
             JPanel(
                 com.intellij.ui.components.panels
-                    .VerticalLayout(JBUI.scale(10)),
+                    .VerticalLayout(JBUI.scale(12)),
             ).apply {
                 add(detailSection(message("client.explorer.detail.block.overview"), overviewBody))
                 add(metadataBlock)
@@ -98,12 +88,12 @@ class ArmeriaClientDetailPanel(
             return
         }
         detailClientType.text = endpoint.clientType
-        setWrappingText(detailUri, endpoint.uri)
+        ArmeriaExplorerUi.setWrappingText(detailUri, endpoint.uri)
         detailHttpMethod.text = endpoint.httpMethod
         httpMethodRow.isVisible = endpoint.httpMethod.isNotBlank()
-        setWrappingText(detailRequestPath, endpoint.requestPath.orEmpty())
+        ArmeriaExplorerUi.setWrappingText(detailRequestPath, endpoint.requestPath.orEmpty())
         requestPathRow.isVisible = !endpoint.requestPath.isNullOrBlank()
-        setWrappingText(detailTarget, endpoint.target)
+        ArmeriaExplorerUi.setWrappingText(detailTarget, endpoint.target)
         detailModule.text = endpoint.moduleName
 
         val transport = endpoint.transport
@@ -111,12 +101,12 @@ class ArmeriaClientDetailPanel(
         transportRow.isVisible = !transport.isNullOrEmpty()
 
         val endpointGroup = endpoint.endpointGroup
-        setWrappingText(detailEndpointGroup, endpointGroup.orEmpty())
+        ArmeriaExplorerUi.setWrappingText(detailEndpointGroup, endpointGroup.orEmpty())
         endpointGroupRow.isVisible = !endpointGroup.isNullOrEmpty()
         metadataBlock.isVisible = transportRow.isVisible || endpointGroupRow.isVisible
 
         val decoratorsText = endpoint.decorators.joinToString()
-        setWrappingText(detailDecorators, decoratorsText)
+        ArmeriaExplorerUi.setWrappingText(detailDecorators, decoratorsText)
         decoratorsBlock.isVisible = endpoint.decorators.isNotEmpty()
     }
 
@@ -124,14 +114,14 @@ class ArmeriaClientDetailPanel(
         currentEndpoint = null
         goToMatchingRouteLink.isEnabled = false
         detailClientType.text = ""
-        setWrappingText(detailUri, "")
+        ArmeriaExplorerUi.setWrappingText(detailUri, "")
         detailHttpMethod.text = ""
-        setWrappingText(detailRequestPath, "")
-        setWrappingText(detailTarget, "")
+        ArmeriaExplorerUi.setWrappingText(detailRequestPath, "")
+        ArmeriaExplorerUi.setWrappingText(detailTarget, "")
         detailModule.text = ""
         detailTransport.text = ""
-        setWrappingText(detailEndpointGroup, "")
-        setWrappingText(detailDecorators, "")
+        ArmeriaExplorerUi.setWrappingText(detailEndpointGroup, "")
+        ArmeriaExplorerUi.setWrappingText(detailDecorators, "")
         httpMethodRow.isVisible = false
         requestPathRow.isVisible = false
         transportRow.isVisible = false
@@ -146,13 +136,7 @@ class ArmeriaClientDetailPanel(
     ): JPanel =
         JPanel(BorderLayout()).apply {
             add(TitledSeparator(title), BorderLayout.NORTH)
-            add(
-                JPanel(BorderLayout()).apply {
-                    border = JBUI.Borders.emptyLeft(12)
-                    add(body, BorderLayout.CENTER)
-                },
-                BorderLayout.CENTER,
-            )
+            add(body, BorderLayout.CENTER)
         }
 
     private fun formBody(vararg rows: JComponent): JPanel {
@@ -170,25 +154,12 @@ class ArmeriaClientDetailPanel(
             .addLabeledComponent(JBLabel(label), value, 1, false)
             .panel
 
-    private fun wrappingValueLabel(): JBLabel =
-        JBLabel().apply {
-            putClientProperty("html.disable", false)
+    private fun stackedField(
+        label: String,
+        value: JComponent,
+    ): JPanel =
+        JPanel(BorderLayout(0, JBUI.scale(4))).apply {
+            add(JBLabel(label), BorderLayout.NORTH)
+            add(value, BorderLayout.CENTER)
         }
-
-    private fun detailWrapWidth(): Int = JBUI.scale(280)
-
-    private fun setWrappingText(
-        label: JBLabel,
-        text: String,
-    ) {
-        if (text.isEmpty()) {
-            label.text = ""
-            label.toolTipText = null
-            return
-        }
-        label.text = "<html><body width='${detailWrapWidth()}'>${escapeHtml(text)}</body></html>"
-        label.toolTipText = text.takeIf { it.length > 80 }
-    }
-
-    private fun escapeHtml(text: String): String = StringUtil.escapeXmlEntities(text).replace("\n", "<br/>")
 }
