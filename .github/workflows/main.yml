@@ -72,7 +72,7 @@ jobs:
         run: |
           mkdir -p ~/.gradle/init.d
           cp .github/gradle/maven-central-mirror.init.gradle.kts ~/.gradle/init.d/
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
       - run: ./gradlew ${{ matrix.task }}
 
   verify-20263:
@@ -89,7 +89,7 @@ jobs:
         run: |
           mkdir -p ~/.gradle/init.d
           cp .github/gradle/maven-central-mirror.init.gradle.kts ~/.gradle/init.d/
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
       # Report-only. Not part of check, so the ubuntu/windows/macos build matrix does not
       # download the 2026.3 IDE archive.
       - run: ./gradlew :plugin:verifyPlugin20263
@@ -115,7 +115,7 @@ jobs:
         run: |
           mkdir -p ~/.gradle/init.d
           cp .github/gradle/maven-central-mirror.init.gradle.kts ~/.gradle/init.d/
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
       # Ubuntu already runs the split unit/platform test matrix above. Run the full test
       # suite on Windows and macOS so OS-specific path, VFS, and process behavior is covered.
       - if: matrix.os == 'ubuntu-latest'
