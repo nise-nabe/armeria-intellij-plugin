@@ -238,6 +238,31 @@ class ArmeriaRouteLineMarkerProviderTest : ArmeriaLightJavaCodeInsightFixtureTes
         assertEquals(ArmeriaIcons.Armeria, marker.icon)
     }
 
+    fun testKotlinServiceRegistrationMarkerUsesNamedPathPattern() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            import com.linecorp.armeria.server.Server
+
+            fun main() {
+                Server.builder()
+                    .service(service = Any(), pathPattern = "/api")
+                    .build()
+            }
+            """.trimIndent(),
+        )
+
+        val fileText = myFixture.file.text
+        val serviceIndex = fileText.indexOf(".service(") + 1
+        val element = myFixture.file.findElementAt(serviceIndex)!!
+        val marker = kotlinProvider.getLineMarkerInfo(element)
+
+        kotlinAssertNotNull(marker)
+        assertEquals(ArmeriaIcons.Armeria, marker.icon)
+    }
+
     fun testExtendedRegistrationMethodsDoNotGetMarkers() {
         myFixture.configureByText(
             "Main.java",

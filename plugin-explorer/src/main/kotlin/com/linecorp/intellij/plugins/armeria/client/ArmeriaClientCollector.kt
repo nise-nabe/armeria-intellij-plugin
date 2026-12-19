@@ -17,6 +17,7 @@ import com.intellij.psi.PsiLiteralExpression
 import com.intellij.psi.PsiLocalVariable
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiMethodCallExpression
+import com.intellij.psi.PsiParameter
 import com.intellij.psi.PsiReferenceExpression
 import com.intellij.psi.PsiVariable
 import com.intellij.psi.search.GlobalSearchScope
@@ -423,9 +424,9 @@ object ArmeriaClientCollector {
                     return null
                 }
                 val assignment =
-                    (resolved as? PsiLocalVariable)?.let {
-                        latestAssignmentBefore(it, expression.textRange.startOffset)
-                    }
+                    resolved
+                        ?.takeIf { it is PsiLocalVariable || it is PsiParameter }
+                        ?.let { latestAssignmentBefore(it, expression.textRange.startOffset) }
                 (resolved?.computeConstantValue() as? String)
                     ?: if (assignment != null) {
                         if (assignment.operationTokenType == JavaTokenType.EQ) {
@@ -446,7 +447,7 @@ object ArmeriaClientCollector {
     }
 
     private fun latestAssignmentBefore(
-        variable: PsiLocalVariable,
+        variable: PsiVariable,
         useOffset: Int,
     ): PsiAssignmentExpression? {
         var latest: PsiAssignmentExpression? = null

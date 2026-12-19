@@ -84,7 +84,9 @@ internal object ArmeriaExtendedRegistrationCollectorVirtualHost {
         var current = ArmeriaJavaRegistrationChainSupport.findImmediateNextChainedCall(virtualHostCall)
         while (current != null) {
             val methodName = current.methodExpression.referenceName
-            if (methodName == "build" && current.argumentList.expressionCount == 0) {
+            if ((methodName == "build" && current.argumentList.expressionCount == 0) ||
+                methodName == ServiceRegistrationMethod.VIRTUAL_HOST.methodName
+            ) {
                 break
             }
             processVirtualHostScopedCall(current, routes, seenRegistrations, hostname, scopedKeys)
@@ -151,7 +153,9 @@ internal object ArmeriaExtendedRegistrationCollectorVirtualHost {
         var current = ArmeriaJavaRegistrationChainSupport.findImmediateNextChainedCall(virtualHostCall)
         while (current != null) {
             val methodName = current.methodExpression.referenceName
-            if (methodName == "build" && current.argumentList.expressionCount == 0) {
+            if ((methodName == "build" && current.argumentList.expressionCount == 0) ||
+                methodName == ServiceRegistrationMethod.VIRTUAL_HOST.methodName
+            ) {
                 break
             }
             suppressVirtualHostScopedCall(current, routes, seenRegistrations, scopedKeys)
@@ -251,6 +255,16 @@ internal object ArmeriaExtendedRegistrationCollectorVirtualHost {
                 return true
             }
             parent = parent.parent
+        }
+        var qualifier = (element as? PsiMethodCallExpression)?.methodExpression?.qualifierExpression
+        while (qualifier != null && qualifier != outerVirtualHostCall) {
+            if (qualifier is PsiMethodCallExpression &&
+                qualifier.methodExpression.referenceName == ServiceRegistrationMethod.VIRTUAL_HOST.methodName &&
+                qualifier != outerVirtualHostCall
+            ) {
+                return true
+            }
+            qualifier = (qualifier as? PsiMethodCallExpression)?.methodExpression?.qualifierExpression
         }
         return false
     }

@@ -313,4 +313,62 @@ class ArmeriaExtendedRegistrationCollectorVirtualHostTest : ArmeriaFixtureTestBa
         assertEquals("/api", serviceRoute.path)
         assertEquals("inner.example.com", serviceRoute.virtualHostName)
     }
+
+    fun testUnresolvedVirtualHostDoesNotOmitLaterResolvedHostServices() {
+        myFixture.configureByText(
+            "Main.java",
+            """
+            package example;
+
+            import com.linecorp.armeria.server.Server;
+
+            public class Main {
+                public static void main(String[] args) {
+                    Server.builder()
+                        .service("/default", new ApiService())
+                        .virtualHost(System.getenv("HOST"))
+                        .service("/hidden", new ApiService())
+                        .virtualHost("ok.example.com")
+                        .service("/visible", new ApiService())
+                        .build();
+                }
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass("package example; public class ApiService {}")
+
+        val routes = ArmeriaRouteCollector.collect(project)
+        assertEquals("", routes.firstOrNull { it.path == "/default" }?.virtualHostName)
+        assertEquals(null, routes.firstOrNull { it.path == "/hidden" })
+        val visibleRoute = routes.firstOrNull { it.path == "/visible" }
+        kotlinAssertNotNull(visibleRoute)
+        assertEquals("ok.example.com", visibleRoute.virtualHostName)
+    }
+
+    fun testChainedResolvedVirtualHostsKeepSeparateHostnames() {
+        myFixture.configureByText(
+            "Main.java",
+            """
+            package example;
+
+            import com.linecorp.armeria.server.Server;
+
+            public class Main {
+                public static void main(String[] args) {
+                    Server.builder()
+                        .virtualHost("a.example.com")
+                        .service("/hosted-a", new ApiService())
+                        .virtualHost("b.example.com")
+                        .service("/hosted-b", new ApiService())
+                        .build();
+                }
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass("package example; public class ApiService {}")
+
+        val routes = ArmeriaRouteCollector.collect(project)
+        assertEquals("a.example.com", routes.firstOrNull { it.path == "/hosted-a" }?.virtualHostName)
+        assertEquals("b.example.com", routes.firstOrNull { it.path == "/hosted-b" }?.virtualHostName)
+    }
 }

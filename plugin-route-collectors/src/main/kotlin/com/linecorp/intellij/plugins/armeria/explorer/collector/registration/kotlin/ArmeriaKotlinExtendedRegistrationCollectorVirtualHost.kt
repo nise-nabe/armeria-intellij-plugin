@@ -12,6 +12,7 @@ import com.linecorp.intellij.plugins.armeria.explorer.model.ServiceRegistrationM
 import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaKotlinExpressionSupport
 import com.linecorp.intellij.plugins.armeria.psi.forEachDescendant
 import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
@@ -97,7 +98,9 @@ internal object ArmeriaKotlinExtendedRegistrationCollectorVirtualHost {
         var current = ArmeriaKotlinRegistrationChainSupport.findNextChainedCall(virtualHostCall)
         while (current != null) {
             val methodName = ArmeriaKotlinRegistrationChainSupport.resolveCallName(current)
-            if (methodName == "build" && current.valueArguments.isEmpty()) {
+            if ((methodName == "build" && current.valueArguments.isEmpty()) ||
+                methodName == ServiceRegistrationMethod.VIRTUAL_HOST.methodName
+            ) {
                 break
             }
             processVirtualHostScopedCall(current, routes, seenRegistrations, hostname, scopedKeys)
@@ -172,7 +175,9 @@ internal object ArmeriaKotlinExtendedRegistrationCollectorVirtualHost {
         var current = ArmeriaKotlinRegistrationChainSupport.findNextChainedCall(virtualHostCall)
         while (current != null) {
             val methodName = ArmeriaKotlinRegistrationChainSupport.resolveCallName(current)
-            if (methodName == "build" && current.valueArguments.isEmpty()) {
+            if ((methodName == "build" && current.valueArguments.isEmpty()) ||
+                methodName == ServiceRegistrationMethod.VIRTUAL_HOST.methodName
+            ) {
                 break
             }
             suppressVirtualHostScopedCall(current, routes, seenRegistrations, scopedKeys)
@@ -275,6 +280,24 @@ internal object ArmeriaKotlinExtendedRegistrationCollectorVirtualHost {
                 return true
             }
             parent = parent.parent
+        }
+        var receiver =
+            ((element as? KtCallExpression)?.parent as? KtDotQualifiedExpression)?.receiverExpression
+        while (receiver != null && receiver != outerVirtualHostCall) {
+            val receiverCall = receiver as? KtCallExpression
+            if (receiverCall != null &&
+                ArmeriaKotlinRegistrationChainSupport.resolveCallName(receiverCall) ==
+                ServiceRegistrationMethod.VIRTUAL_HOST.methodName &&
+                receiverCall != outerVirtualHostCall
+            ) {
+                return true
+            }
+            receiver =
+                when (receiver) {
+                    is KtDotQualifiedExpression -> receiver.receiverExpression
+                    is KtCallExpression -> (receiver.parent as? KtDotQualifiedExpression)?.receiverExpression
+                    else -> null
+                }
         }
         return false
     }

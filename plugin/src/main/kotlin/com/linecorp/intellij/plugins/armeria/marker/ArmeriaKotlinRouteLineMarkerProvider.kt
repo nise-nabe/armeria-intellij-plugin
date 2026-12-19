@@ -92,15 +92,22 @@ internal class ArmeriaKotlinRouteLineMarkerProvider : LineMarkerProvider {
     ): String? =
         when (ServiceRegistrationMethod.fromMethodName(methodName)) {
             ServiceRegistrationMethod.SERVICE -> {
-                ArmeriaKotlinExpressionSupport.extractKotlinStringConstant(arguments.firstOrNull()?.getArgumentExpression())
+                ArmeriaKotlinExpressionSupport.extractKotlinStringConstant(
+                    ArmeriaKotlinExpressionSupport.findArgumentExpression(
+                        arguments,
+                        listOf("path", "pathPattern"),
+                        0,
+                    ),
+                )
             }
 
             ServiceRegistrationMethod.SERVICE_UNDER -> {
                 ArmeriaKotlinExpressionSupport.extractKotlinStringConstant(
-                    arguments
-                        .firstOrNull { it.getArgumentName()?.asName?.identifier == "pathPrefix" }
-                        ?.getArgumentExpression()
-                        ?: arguments.firstOrNull()?.getArgumentExpression(),
+                    ArmeriaKotlinExpressionSupport.findArgumentExpression(
+                        arguments,
+                        listOf("pathPrefix", "prefix"),
+                        0,
+                    ),
                 )
             }
 
@@ -112,10 +119,11 @@ internal class ArmeriaKotlinRouteLineMarkerProvider : LineMarkerProvider {
 
                     else -> {
                         val pathExpression =
-                            arguments
-                                .firstOrNull { it.getArgumentName()?.asName?.identifier == "pathPrefix" }
-                                ?.getArgumentExpression()
-                                ?: arguments.firstOrNull()?.getArgumentExpression()
+                            ArmeriaKotlinExpressionSupport.findArgumentExpression(
+                                arguments,
+                                listOf("pathPrefix", "prefix", "path", "pathPattern"),
+                                0,
+                            )
                         if (pathExpression != null &&
                             ArmeriaKotlinExpressionSupport.isStringValuedExpression(pathExpression)
                         ) {
