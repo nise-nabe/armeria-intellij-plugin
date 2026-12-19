@@ -7,12 +7,14 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.JavaPsiFacade
 import com.intellij.psi.JavaRecursiveElementWalkingVisitor
+import com.intellij.psi.JavaTokenType
 import com.intellij.psi.PsiAssignmentExpression
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiExpression
 import com.intellij.psi.PsiExpressionList
 import com.intellij.psi.PsiJavaFile
 import com.intellij.psi.PsiLiteralExpression
+import com.intellij.psi.PsiLocalVariable
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiMethodCallExpression
 import com.intellij.psi.PsiReferenceExpression
@@ -420,10 +422,17 @@ object ArmeriaClientCollector {
                 if (resolved != null && !visited.add(resolved)) {
                     return null
                 }
-                val assignment = resolved?.let { latestAssignmentBefore(it, expression.textRange.startOffset) }
+                val assignment =
+                    (resolved as? PsiLocalVariable)?.let {
+                        latestAssignmentBefore(it, expression.textRange.startOffset)
+                    }
                 (resolved?.computeConstantValue() as? String)
                     ?: if (assignment != null) {
-                        extractResolvedString(assignment.rExpression, visited)
+                        if (assignment.operationTokenType == JavaTokenType.EQ) {
+                            extractResolvedString(assignment.rExpression, visited)
+                        } else {
+                            null
+                        }
                     } else {
                         extractResolvedString(resolved?.initializer, visited)
                     }
@@ -437,7 +446,7 @@ object ArmeriaClientCollector {
     }
 
     private fun latestAssignmentBefore(
-        variable: PsiVariable,
+        variable: PsiLocalVariable,
         useOffset: Int,
     ): PsiAssignmentExpression? {
         var latest: PsiAssignmentExpression? = null

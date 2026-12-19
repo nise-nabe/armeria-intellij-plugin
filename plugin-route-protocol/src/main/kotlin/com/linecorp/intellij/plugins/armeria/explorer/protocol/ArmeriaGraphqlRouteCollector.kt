@@ -57,7 +57,7 @@ object ArmeriaGraphqlRouteCollector {
     }
 
     internal fun parseOperations(schemaText: String): List<GraphqlOperation> {
-        val normalized = ArmeriaIdlRouteSupport.stripComments(schemaText)
+        val normalized = stripGraphqlComments(schemaText)
         val operations = mutableListOf<GraphqlOperation>()
         var searchFrom = 0
         while (searchFrom < normalized.length) {
@@ -152,6 +152,32 @@ object ArmeriaGraphqlRouteCollector {
             index++
         }
         return null
+    }
+
+    private fun stripGraphqlComments(text: String): String {
+        val stripped = StringBuilder(text.length)
+        var index = 0
+        while (index < text.length) {
+            when {
+                text[index] == '"' -> {
+                    val end = skipGraphqlString(text, index)
+                    stripped.append(text, index, end)
+                    index = end
+                }
+
+                text[index] == '#' -> {
+                    while (index < text.length && text[index] != '\n') {
+                        index++
+                    }
+                }
+
+                else -> {
+                    stripped.append(text[index])
+                    index++
+                }
+            }
+        }
+        return stripped.toString()
     }
 
     private fun isInsideGraphqlString(

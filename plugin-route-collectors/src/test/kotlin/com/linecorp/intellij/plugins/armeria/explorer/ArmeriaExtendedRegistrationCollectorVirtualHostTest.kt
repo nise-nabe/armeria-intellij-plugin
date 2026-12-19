@@ -203,6 +203,36 @@ class ArmeriaExtendedRegistrationCollectorVirtualHostTest : ArmeriaFixtureTestBa
         assertEquals(null, routes.firstOrNull { it.path == "/api" })
     }
 
+    fun testUnresolvedVirtualHostOmitsChainedFluentRouteService() {
+        myFixture.configureByText(
+            "Main.java",
+            """
+            package example;
+
+            import com.linecorp.armeria.server.Route;
+            import com.linecorp.armeria.server.Server;
+
+            public class Main {
+                public static void main(String[] args) {
+                    Server.builder()
+                        .service("/default", new ApiService())
+                        .virtualHost(System.getenv("HOST"))
+                        .service(Route.builder().path("/fluent").build(), new ApiService())
+                        .build();
+                }
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass("package example; public class ApiService {}")
+
+        val routes = ArmeriaRouteCollector.collect(project)
+        assertEquals(null, routes.firstOrNull { it.routeMatch == RouteMatch.VIRTUAL_HOST })
+        val defaultRoute = routes.firstOrNull { it.path == "/default" }
+        kotlinAssertNotNull(defaultRoute)
+        assertEquals("", defaultRoute.virtualHostName)
+        assertEquals(null, routes.firstOrNull { it.path == "/fluent" })
+    }
+
     fun testUnresolvedVirtualHostLambdaOmitsNestedService() {
         myFixture.configureByText(
             "Main.java",

@@ -204,11 +204,37 @@ internal object ArmeriaExtendedRegistrationCollectorVirtualHost {
                 ) {
                     return
                 }
-                ArmeriaJavaRegistrationChainSupport.registrationKey(call)?.let { scopedKey ->
-                    scopedKeys += scopedKey
-                    seenRegistrations += scopedKey
-                }
+                recordScopedCallAndDescendants(call, scopedKeys, seenRegistrations)
             }
+        }
+    }
+
+    private fun recordScopedCallAndDescendants(
+        call: PsiMethodCallExpression,
+        scopedKeys: MutableSet<String>,
+        seenRegistrations: MutableSet<String>,
+    ) {
+        recordCallKey(call, scopedKeys, seenRegistrations)
+        // Java method-call PSI includes the qualifier chain, so only argument
+        // subtrees belong to this registration (e.g. Route.builder()...build()).
+        for (argument in call.argumentList.expressions) {
+            if (argument is PsiMethodCallExpression) {
+                recordCallKey(argument, scopedKeys, seenRegistrations)
+            }
+            for (nested in PsiTreeUtil.findChildrenOfType(argument, PsiMethodCallExpression::class.java)) {
+                recordCallKey(nested, scopedKeys, seenRegistrations)
+            }
+        }
+    }
+
+    private fun recordCallKey(
+        call: PsiMethodCallExpression,
+        scopedKeys: MutableSet<String>,
+        seenRegistrations: MutableSet<String>,
+    ) {
+        ArmeriaJavaRegistrationChainSupport.registrationKey(call)?.let { scopedKey ->
+            scopedKeys += scopedKey
+            seenRegistrations += scopedKey
         }
     }
 

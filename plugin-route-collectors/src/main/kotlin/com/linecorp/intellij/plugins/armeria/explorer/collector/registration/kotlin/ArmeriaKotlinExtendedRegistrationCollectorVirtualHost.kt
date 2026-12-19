@@ -227,11 +227,38 @@ internal object ArmeriaKotlinExtendedRegistrationCollectorVirtualHost {
                 ) {
                     return
                 }
-                ArmeriaKotlinRegistrationChainSupport.registrationKey(call)?.let { scopedKey ->
-                    scopedKeys += scopedKey
-                    seenRegistrations += scopedKey
+                recordScopedCallAndDescendants(call, scopedKeys, seenRegistrations)
+            }
+        }
+    }
+
+    private fun recordScopedCallAndDescendants(
+        call: KtCallExpression,
+        scopedKeys: MutableSet<String>,
+        seenRegistrations: MutableSet<String>,
+    ) {
+        recordCallKey(call, scopedKeys, seenRegistrations)
+        for (argument in call.valueArguments) {
+            val argumentExpression = argument.getArgumentExpression() ?: continue
+            if (argumentExpression is KtCallExpression) {
+                recordCallKey(argumentExpression, scopedKeys, seenRegistrations)
+            }
+            argumentExpression.forEachDescendant { element ->
+                (element as? KtCallExpression)?.let { nested ->
+                    recordCallKey(nested, scopedKeys, seenRegistrations)
                 }
             }
+        }
+    }
+
+    private fun recordCallKey(
+        call: KtCallExpression,
+        scopedKeys: MutableSet<String>,
+        seenRegistrations: MutableSet<String>,
+    ) {
+        ArmeriaKotlinRegistrationChainSupport.registrationKey(call)?.let { scopedKey ->
+            scopedKeys += scopedKey
+            seenRegistrations += scopedKey
         }
     }
 

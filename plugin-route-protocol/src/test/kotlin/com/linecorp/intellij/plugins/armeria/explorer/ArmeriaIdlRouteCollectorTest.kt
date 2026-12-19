@@ -100,6 +100,40 @@ class ArmeriaIdlRouteCollectorTest : ArmeriaFixtureTestBase() {
         assertEquals(GraphqlOperation("Query", "search"), operations[1])
     }
 
+    fun testParseGraphqlKeepsFieldsAfterDescriptionUrl() {
+        val operations =
+            ArmeriaGraphqlRouteCollector.parseOperations(
+                """
+                type Query {
+                    "See http://example.test"
+                    user: User
+                    posts: [Post!]!
+                }
+                """.trimIndent(),
+            )
+
+        assertEquals(2, operations.size)
+        assertEquals(GraphqlOperation("Query", "user"), operations[0])
+        assertEquals(GraphqlOperation("Query", "posts"), operations[1])
+    }
+
+    fun testParseGraphqlKeepsFieldsAfterDescriptionHash() {
+        val operations =
+            ArmeriaGraphqlRouteCollector.parseOperations(
+                """
+                type Query {
+                    "See also #posts"
+                    user: User
+                    posts: [Post!]!
+                }
+                """.trimIndent(),
+            )
+
+        assertEquals(2, operations.size)
+        assertEquals(GraphqlOperation("Query", "user"), operations[0])
+        assertEquals(GraphqlOperation("Query", "posts"), operations[1])
+    }
+
     fun testParseThriftServiceMethods() {
         val operations =
             ArmeriaThriftRouteCollector.parseOperations(
