@@ -23,7 +23,14 @@ internal object ArmeriaExtendedRegistrationCollectorVirtualHost {
         val key = ArmeriaJavaRegistrationChainSupport.registrationKey(expression) ?: return
         val hostname =
             ArmeriaJavaRegistrationChainSupport.extractString(expression.argumentList.expressions.firstOrNull())
-                ?: return
+        if (hostname == null) {
+            // Scoped registrations after an unresolved hostname must not appear as
+            // default-host routes. Inner virtualHost calls with a resolved hostname
+            // are still collected.
+            seenRegistrations.add(key)
+            suppressUnresolvedVirtualHostScope(expression, routes, seenRegistrations)
+            return
+        }
         if (seenRegistrations.add(key)) {
             routes +=
                 ArmeriaRoute.create(
@@ -105,6 +112,103 @@ internal object ArmeriaExtendedRegistrationCollectorVirtualHost {
                 return@forEach
             }
             processVirtualHostScopedCall(nested, routes, seenRegistrations, hostname, scopedKeys)
+        }
+    }
+
+    private fun suppressUnresolvedVirtualHostScope(
+        virtualHostCall: PsiMethodCallExpression,
+        routes: MutableList<ArmeriaRoute>,
+        seenRegistrations: MutableSet<String>,
+    ) {
+        val scopedKeys = linkedSetOf<String>()
+        suppressForwardChainedRegistrations(virtualHostCall, routes, seenRegistrations, scopedKeys)
+        for (argument in virtualHostCall.argumentList.expressions) {
+            val lambdaBody = (argument as? PsiLambdaExpression)?.body ?: continue
+            suppressRegistrationsInVirtualHostScope(
+                lambdaBody,
+                virtualHostCall,
+                routes,
+                seenRegistrations,
+                scopedKeys,
+            )
+        }
+        if (scopedKeys.isEmpty()) {
+            return
+        }
+        routes.removeAll { route ->
+            val element = route.pointer.element as? PsiMethodCallExpression ?: return@removeAll false
+            val routeKey = ArmeriaJavaRegistrationChainSupport.registrationKey(element) ?: return@removeAll false
+            routeKey in scopedKeys
+        }
+    }
+
+    private fun suppressForwardChainedRegistrations(
+        virtualHostCall: PsiMethodCallExpression,
+        routes: MutableList<ArmeriaRoute>,
+        seenRegistrations: MutableSet<String>,
+        scopedKeys: MutableSet<String>,
+    ) {
+        var current = ArmeriaJavaRegistrationChainSupport.findImmediateNextChainedCall(virtualHostCall)
+        while (current != null) {
+            val methodName = current.methodExpression.referenceName
+            if (methodName == "build" && current.argumentList.expressionCount == 0) {
+                break
+            }
+            suppressVirtualHostScopedCall(current, routes, seenRegistrations, scopedKeys)
+            current = ArmeriaJavaRegistrationChainSupport.findImmediateNextChainedCall(current)
+        }
+    }
+
+    private fun suppressRegistrationsInVirtualHostScope(
+        root: PsiElement,
+        outerVirtualHostCall: PsiMethodCallExpression,
+        routes: MutableList<ArmeriaRoute>,
+        seenRegistrations: MutableSet<String>,
+        scopedKeys: MutableSet<String>,
+    ) {
+        val methodCalls =
+            buildList {
+                if (root is PsiMethodCallExpression) {
+                    add(root)
+                }
+                addAll(PsiTreeUtil.findChildrenOfType(root, PsiMethodCallExpression::class.java))
+            }
+        methodCalls.forEach { nested ->
+            if (nested == outerVirtualHostCall || isInsideInnerVirtualHost(nested, outerVirtualHostCall)) {
+                return@forEach
+            }
+            suppressVirtualHostScopedCall(nested, routes, seenRegistrations, scopedKeys)
+        }
+    }
+
+    private fun suppressVirtualHostScopedCall(
+        call: PsiMethodCallExpression,
+        routes: MutableList<ArmeriaRoute>,
+        seenRegistrations: MutableSet<String>,
+        scopedKeys: MutableSet<String>,
+    ) {
+        val methodName = call.methodExpression.referenceName ?: return
+        when {
+            methodName == ServiceRegistrationMethod.VIRTUAL_HOST.methodName -> {
+                if (ArmeriaBuilderCallHeuristics.isClearlyNonArmeriaJavaRegistrationCall(call)) {
+                    return
+                }
+                addVirtualHost(call, routes, seenRegistrations)
+            }
+
+            methodName == "build" ||
+                methodName in CoreServiceRegistrationMethod.METHOD_NAMES ||
+                methodName in ServiceRegistrationMethod.EXTENDED_METHOD_NAMES -> {
+                if (methodName != "build" &&
+                    ArmeriaBuilderCallHeuristics.isClearlyNonArmeriaJavaRegistrationCall(call)
+                ) {
+                    return
+                }
+                ArmeriaJavaRegistrationChainSupport.registrationKey(call)?.let { scopedKey ->
+                    scopedKeys += scopedKey
+                    seenRegistrations += scopedKey
+                }
+            }
         }
     }
 

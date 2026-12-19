@@ -175,6 +175,7 @@ class ArmeriaKotlinExtendedRegistrationCollectorVirtualHostTest : ArmeriaFixture
 
             fun main() {
                 Server.builder()
+                    .service("/default", ApiService())
                     .virtualHost(host())
                     .service("/api", ApiService())
                     .build()
@@ -185,10 +186,96 @@ class ArmeriaKotlinExtendedRegistrationCollectorVirtualHostTest : ArmeriaFixture
 
         val routes = ArmeriaRouteCollector.collect(project)
         assertEquals(null, routes.firstOrNull { it.routeMatch == RouteMatch.VIRTUAL_HOST })
+        val defaultRoute = routes.firstOrNull { it.path == "/default" }
+        kotlinAssertNotNull(defaultRoute)
+        assertEquals("", defaultRoute.virtualHostName)
+        assertEquals(null, routes.firstOrNull { it.path == "/api" })
+    }
+
+    fun testUnresolvedKotlinVirtualHostLambdaOmitsNestedService() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            import com.linecorp.armeria.server.Server
+
+            fun host(): String = System.getenv("HOST")
+
+            fun main() {
+                Server.builder()
+                    .service("/default", ApiService())
+                    .virtualHost(host()) { sb ->
+                        sb.service("/api", ApiService())
+                    }
+                    .build()
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass("package example; public class ApiService {}")
+
+        val routes = ArmeriaRouteCollector.collect(project)
+        assertEquals(null, routes.firstOrNull { it.routeMatch == RouteMatch.VIRTUAL_HOST })
+        val defaultRoute = routes.firstOrNull { it.path == "/default" }
+        kotlinAssertNotNull(defaultRoute)
+        assertEquals("", defaultRoute.virtualHostName)
+        assertEquals(null, routes.firstOrNull { it.path == "/api" })
+    }
+
+    fun testUnresolvedKotlinVirtualHostLambdaDoesNotCollectNestedFileServiceAsDefaultHost() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            import com.linecorp.armeria.server.Server
+            import java.io.File
+
+            fun host(): String = System.getenv("HOST")
+
+            fun main() {
+                Server.builder()
+                    .virtualHost(host()) { sb ->
+                        sb.fileService("/files/", File("/tmp"))
+                    }
+                    .build()
+            }
+            """.trimIndent(),
+        )
+
+        val routes = ArmeriaRouteCollector.collect(project)
+        assertEquals(null, routes.firstOrNull { it.routeMatch == RouteMatch.VIRTUAL_HOST })
+        assertEquals(null, routes.firstOrNull { it.path == "/files/" })
+    }
+
+    fun testUnresolvedKotlinOuterVirtualHostStillCollectsResolvedInnerHost() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            import com.linecorp.armeria.server.Server
+
+            fun host(): String = System.getenv("HOST")
+
+            fun main() {
+                Server.builder()
+                    .virtualHost(host()) { outer ->
+                        outer.virtualHost("inner.example.com") { inner ->
+                            inner.service("/api", ApiService())
+                        }
+                    }
+                    .build()
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass("package example; public class ApiService {}")
+
+        val routes = ArmeriaRouteCollector.collect(project)
         val serviceRoute = routes.firstOrNull { it.routeMatch == RouteMatch.SERVICE }
         kotlinAssertNotNull(serviceRoute)
         assertEquals("/api", serviceRoute.path)
-        assertEquals("", serviceRoute.virtualHostName)
+        assertEquals("inner.example.com", serviceRoute.virtualHostName)
     }
 
     fun testCollectKotlinVirtualHostWithHostnamePatternNamedArgument() {

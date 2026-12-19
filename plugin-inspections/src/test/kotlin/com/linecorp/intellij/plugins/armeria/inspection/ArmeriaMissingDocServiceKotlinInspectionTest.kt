@@ -77,6 +77,31 @@ class ArmeriaMissingDocServiceKotlinInspectionTest : ArmeriaFixtureTestBase5() {
     }
 
     @Test
+    fun ignoresUnrelatedAnnotatedService() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            class HelloService
+
+            class Unrelated {
+                companion object {
+                    fun builder(): Unrelated = Unrelated()
+                }
+
+                fun annotatedService(service: Any): Unrelated = this
+            }
+
+            fun main() {
+                Unrelated.builder().annotatedService(HelloService())
+            }
+            """.trimIndent(),
+        )
+        assertHighlighted(expected = false)
+    }
+
+    @Test
     fun highlightsWhenDocServiceIsBuiltButNotMounted() {
         configureMain(
             """

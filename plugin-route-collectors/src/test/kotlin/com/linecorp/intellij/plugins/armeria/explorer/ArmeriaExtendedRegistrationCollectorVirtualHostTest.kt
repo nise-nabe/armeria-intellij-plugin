@@ -185,6 +185,7 @@ class ArmeriaExtendedRegistrationCollectorVirtualHostTest : ArmeriaFixtureTestBa
             public class Main {
                 public static void main(String[] args) {
                     Server.builder()
+                        .service("/default", new ApiService())
                         .virtualHost(System.getenv("HOST"))
                         .service("/api", new ApiService())
                         .build();
@@ -196,9 +197,90 @@ class ArmeriaExtendedRegistrationCollectorVirtualHostTest : ArmeriaFixtureTestBa
 
         val routes = ArmeriaRouteCollector.collect(project)
         assertEquals(null, routes.firstOrNull { it.routeMatch == RouteMatch.VIRTUAL_HOST })
+        val defaultRoute = routes.firstOrNull { it.path == "/default" }
+        kotlinAssertNotNull(defaultRoute)
+        assertEquals("", defaultRoute.virtualHostName)
+        assertEquals(null, routes.firstOrNull { it.path == "/api" })
+    }
+
+    fun testUnresolvedVirtualHostLambdaOmitsNestedService() {
+        myFixture.configureByText(
+            "Main.java",
+            """
+            package example;
+
+            import com.linecorp.armeria.server.Server;
+
+            public class Main {
+                public static void main(String[] args) {
+                    Server.builder()
+                        .service("/default", new ApiService())
+                        .virtualHost(System.getenv("HOST"), sb -> sb.service("/api", new ApiService()))
+                        .build();
+                }
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass("package example; public class ApiService {}")
+
+        val routes = ArmeriaRouteCollector.collect(project)
+        assertEquals(null, routes.firstOrNull { it.routeMatch == RouteMatch.VIRTUAL_HOST })
+        val defaultRoute = routes.firstOrNull { it.path == "/default" }
+        kotlinAssertNotNull(defaultRoute)
+        assertEquals("", defaultRoute.virtualHostName)
+        assertEquals(null, routes.firstOrNull { it.path == "/api" })
+    }
+
+    fun testUnresolvedVirtualHostLambdaDoesNotCollectNestedFileServiceAsDefaultHost() {
+        myFixture.configureByText(
+            "Main.java",
+            """
+            package example;
+
+            import com.linecorp.armeria.server.Server;
+            import java.io.File;
+
+            public class Main {
+                public static void main(String[] args) {
+                    Server.builder()
+                        .virtualHost(System.getenv("HOST"), sb -> sb.fileService("/files/", new File("/tmp")))
+                        .build();
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val routes = ArmeriaRouteCollector.collect(project)
+        assertEquals(null, routes.firstOrNull { it.routeMatch == RouteMatch.VIRTUAL_HOST })
+        assertEquals(null, routes.firstOrNull { it.path == "/files/" })
+    }
+
+    fun testUnresolvedOuterVirtualHostStillCollectsResolvedInnerHost() {
+        myFixture.configureByText(
+            "Main.java",
+            """
+            package example;
+
+            import com.linecorp.armeria.server.Server;
+
+            public class Main {
+                public static void main(String[] args) {
+                    Server.builder()
+                        .virtualHost(System.getenv("HOST"), outer -> outer
+                            .virtualHost("inner.example.com", inner -> inner
+                                .service("/api", new ApiService())))
+                        .build();
+                }
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass("package example; public class ApiService {}")
+
+        val routes = ArmeriaRouteCollector.collect(project)
+        assertEquals(null, routes.firstOrNull { it.routeMatch == RouteMatch.VIRTUAL_HOST && it.virtualHostName.isEmpty() })
         val serviceRoute = routes.firstOrNull { it.routeMatch == RouteMatch.SERVICE }
         kotlinAssertNotNull(serviceRoute)
         assertEquals("/api", serviceRoute.path)
-        assertEquals("", serviceRoute.virtualHostName)
+        assertEquals("inner.example.com", serviceRoute.virtualHostName)
     }
 }

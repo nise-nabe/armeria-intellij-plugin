@@ -29,7 +29,15 @@ internal object ArmeriaKotlinExtendedRegistrationCollectorVirtualHost {
                 listOf("hostname", "hostnamePattern"),
                 0,
             )
-        val hostname = ArmeriaKotlinExpressionSupport.extractKotlinStringConstant(hostnameArg) ?: return
+        val hostname = ArmeriaKotlinExpressionSupport.extractKotlinStringConstant(hostnameArg)
+        if (hostname == null) {
+            // Scoped registrations after an unresolved hostname must not appear as
+            // default-host routes. Inner virtualHost calls with a resolved hostname
+            // are still collected.
+            seenRegistrations.add(key)
+            suppressUnresolvedVirtualHostScope(call, routes, seenRegistrations)
+            return
+        }
         if (seenRegistrations.add(key)) {
             routes +=
                 ArmeriaRoute.create(
@@ -119,6 +127,111 @@ internal object ArmeriaKotlinExtendedRegistrationCollectorVirtualHost {
                 return@forEach
             }
             processVirtualHostScopedCall(nested, routes, seenRegistrations, hostname, scopedKeys)
+        }
+    }
+
+    private fun suppressUnresolvedVirtualHostScope(
+        virtualHostCall: KtCallExpression,
+        routes: MutableList<ArmeriaRoute>,
+        seenRegistrations: MutableSet<String>,
+    ) {
+        val scopedKeys = linkedSetOf<String>()
+        suppressForwardChainedRegistrations(virtualHostCall, routes, seenRegistrations, scopedKeys)
+        for (argument in virtualHostCall.valueArguments) {
+            val argumentExpression = argument.getArgumentExpression() ?: continue
+            val lambdaBody =
+                (
+                    argumentExpression as? KtLambdaExpression
+                        ?: argumentExpression.getParentOfType<KtLambdaExpression>(strict = false)
+                )?.bodyExpression
+                    ?: continue
+            suppressRegistrationsInVirtualHostScope(
+                lambdaBody,
+                virtualHostCall,
+                routes,
+                seenRegistrations,
+                scopedKeys,
+            )
+        }
+        if (scopedKeys.isEmpty()) {
+            return
+        }
+        routes.removeAll { route ->
+            val element = route.pointer.element as? KtCallExpression ?: return@removeAll false
+            val routeKey = ArmeriaKotlinRegistrationChainSupport.registrationKey(element) ?: return@removeAll false
+            routeKey in scopedKeys
+        }
+    }
+
+    private fun suppressForwardChainedRegistrations(
+        virtualHostCall: KtCallExpression,
+        routes: MutableList<ArmeriaRoute>,
+        seenRegistrations: MutableSet<String>,
+        scopedKeys: MutableSet<String>,
+    ) {
+        var current = ArmeriaKotlinRegistrationChainSupport.findNextChainedCall(virtualHostCall)
+        while (current != null) {
+            val methodName = ArmeriaKotlinRegistrationChainSupport.resolveCallName(current)
+            if (methodName == "build" && current.valueArguments.isEmpty()) {
+                break
+            }
+            suppressVirtualHostScopedCall(current, routes, seenRegistrations, scopedKeys)
+            current = ArmeriaKotlinRegistrationChainSupport.findNextChainedCall(current)
+        }
+    }
+
+    private fun suppressRegistrationsInVirtualHostScope(
+        root: KtExpression,
+        outerVirtualHostCall: KtCallExpression,
+        routes: MutableList<ArmeriaRoute>,
+        seenRegistrations: MutableSet<String>,
+        scopedKeys: MutableSet<String>,
+    ) {
+        val calls =
+            buildList {
+                if (root is KtCallExpression) {
+                    add(root)
+                }
+                root.forEachDescendant { element ->
+                    (element as? KtCallExpression)?.let(::add)
+                }
+            }
+        calls.forEach { nested ->
+            if (nested == outerVirtualHostCall || isInsideInnerVirtualHost(nested, outerVirtualHostCall)) {
+                return@forEach
+            }
+            suppressVirtualHostScopedCall(nested, routes, seenRegistrations, scopedKeys)
+        }
+    }
+
+    private fun suppressVirtualHostScopedCall(
+        call: KtCallExpression,
+        routes: MutableList<ArmeriaRoute>,
+        seenRegistrations: MutableSet<String>,
+        scopedKeys: MutableSet<String>,
+    ) {
+        val methodName = ArmeriaKotlinRegistrationChainSupport.resolveCallName(call) ?: return
+        when {
+            methodName == ServiceRegistrationMethod.VIRTUAL_HOST.methodName -> {
+                if (ArmeriaKotlinBuilderCallHeuristics.isClearlyNonArmeriaKotlinRegistrationCall(call)) {
+                    return
+                }
+                addVirtualHost(call, routes, seenRegistrations)
+            }
+
+            methodName == "build" ||
+                methodName in CoreServiceRegistrationMethod.METHOD_NAMES ||
+                methodName in ServiceRegistrationMethod.EXTENDED_METHOD_NAMES -> {
+                if (methodName != "build" &&
+                    ArmeriaKotlinBuilderCallHeuristics.isClearlyNonArmeriaKotlinRegistrationCall(call)
+                ) {
+                    return
+                }
+                ArmeriaKotlinRegistrationChainSupport.registrationKey(call)?.let { scopedKey ->
+                    scopedKeys += scopedKey
+                    seenRegistrations += scopedKey
+                }
+            }
         }
     }
 
