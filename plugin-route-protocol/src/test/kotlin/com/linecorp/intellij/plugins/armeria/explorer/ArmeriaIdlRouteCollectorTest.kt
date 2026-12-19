@@ -134,6 +134,26 @@ class ArmeriaIdlRouteCollectorTest : ArmeriaFixtureTestBase() {
         assertEquals(GraphqlOperation("Query", "posts"), operations[1])
     }
 
+    fun testParseGraphqlKeepsFieldsAfterEscapedBlockQuote() {
+        val operations =
+            ArmeriaGraphqlRouteCollector.parseOperations(
+                """
+                type Query {
+                    ${"\"\"\""}
+                    Use ${"\\\"\"\""}quoted${"\\\"\"\""} text
+                    posts: [Post!]!
+                    ${"\"\"\""}
+                    user: User
+                    posts: [Post!]!
+                }
+                """.trimIndent(),
+            )
+
+        assertEquals(2, operations.size)
+        assertEquals(GraphqlOperation("Query", "user"), operations[0])
+        assertEquals(GraphqlOperation("Query", "posts"), operations[1])
+    }
+
     fun testParseThriftServiceMethods() {
         val operations =
             ArmeriaThriftRouteCollector.parseOperations(

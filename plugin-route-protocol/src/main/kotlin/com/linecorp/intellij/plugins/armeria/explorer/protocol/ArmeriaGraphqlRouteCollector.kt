@@ -204,8 +204,19 @@ object ArmeriaGraphqlRouteCollector {
         start: Int,
     ): Int {
         if (text.startsWith("\"\"\"", start)) {
-            val end = text.indexOf("\"\"\"", start + 3)
-            return if (end < 0) text.length else end + 3
+            var index = start + 3
+            while (index < text.length) {
+                // GraphQL block strings escape a triple quote as \""".
+                if (text.startsWith("\\\"\"\"", index)) {
+                    index += 4
+                    continue
+                }
+                if (text.startsWith("\"\"\"", index)) {
+                    return index + 3
+                }
+                index++
+            }
+            return text.length
         }
         var index = start + 1
         while (index < text.length) {
