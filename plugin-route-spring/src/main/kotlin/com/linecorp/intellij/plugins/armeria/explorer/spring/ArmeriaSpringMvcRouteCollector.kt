@@ -231,15 +231,20 @@ internal object ArmeriaSpringMvcRouteCollector {
 
     /**
      * Empty extraction means either a missing path (use the class prefix / "/") or a
-     * declared `value`/`path` that does not resolve. Unresolved arguments return null so
-     * callers omit the route instead of inventing a prefix.
+     * declared `value`/`path` that does not resolve. Unresolved arguments and Spring
+     * `${...}` placeholders return null so callers omit the route instead of inventing
+     * a prefix or showing a path Spring does not serve.
      */
     private fun mappingPathsOrNull(annotation: PsiAnnotation): List<String>? {
         val paths = ArmeriaRouteSupport.extractPaths(annotation)
         if (paths.isEmpty() && ArmeriaRouteSupport.declaresUnresolvedPathArg(annotation)) {
             return null
         }
-        return paths.ifEmpty { listOf("") }
+        val resolved = paths.ifEmpty { listOf("") }
+        if (resolved.any { path -> path.contains("\${") }) {
+            return null
+        }
+        return resolved
     }
 
     /**

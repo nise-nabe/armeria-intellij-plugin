@@ -136,7 +136,7 @@ class ArmeriaSpringMvcInheritanceRouteCollectorTest : ArmeriaFixtureTestBase() {
         assertTrue(springMvcRoutes.isEmpty())
     }
 
-    fun testPlaceholderMethodMappingDoesNotCollapseToClassPrefix() {
+    fun testPlaceholderMethodMappingIsOmitted() {
         myFixture.configureByText(
             "ApiController.java",
             """
@@ -159,7 +159,7 @@ class ArmeriaSpringMvcInheritanceRouteCollectorTest : ArmeriaFixtureTestBase() {
 
         val springMvcRoutes = ArmeriaSpringMvcRouteCollector.collect(project, GlobalSearchScope.projectScope(project))
 
-        assertEquals(listOf("/api/\${api.users}"), springMvcRoutes.map { it.path })
+        assertTrue(springMvcRoutes.isEmpty())
     }
 
     fun testKotlinInterpolatedMappingDoesNotCollapseToClassPrefix() {
