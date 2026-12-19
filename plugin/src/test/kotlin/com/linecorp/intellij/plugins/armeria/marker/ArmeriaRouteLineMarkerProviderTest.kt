@@ -43,6 +43,32 @@ class ArmeriaRouteLineMarkerProviderTest : ArmeriaLightJavaCodeInsightFixtureTes
         assertEquals(ArmeriaIcons.Armeria, marker.icon)
     }
 
+    fun testJavaAnnotatedRouteMarkerEscapesTooltip() {
+        myFixture.configureByText(
+            "Service.java",
+            """
+            package example;
+
+            import com.linecorp.armeria.server.annotation.Get;
+
+            public class Service {
+                @Get("/hello?<x>&y")
+                public String hello() {
+                    return "hello";
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val method = PsiTreeUtil.findChildOfType(myFixture.file, PsiMethod::class.java)!!
+        val marker = javaProvider.getLineMarkerInfo(method.nameIdentifier!!)
+
+        kotlinAssertNotNull(marker)
+        val tooltip = marker.lineMarkerTooltip
+        kotlinAssertNotNull(tooltip)
+        assertEquals("GET /hello?&lt;x&gt;&amp;y", tooltip)
+    }
+
     fun testKotlinAnnotatedRouteMarker() {
         myFixture.configureByText(
             "Service.kt",

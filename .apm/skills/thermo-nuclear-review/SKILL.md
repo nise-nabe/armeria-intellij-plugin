@@ -13,7 +13,7 @@ For **GitHub review comment threads**, use `pr-review-response` instead.
 **Goal:** finish in **one user invocation** with confidence comparable to a fresh second
 session. Use **independent passes** inside the session — not IDLE resume across sessions.
 
-Read `workflow-router` only if you have not already routed here.
+Use this skill for `/thermos` and Cloud Agent post-implementation verification.
 
 ## Entry modes
 

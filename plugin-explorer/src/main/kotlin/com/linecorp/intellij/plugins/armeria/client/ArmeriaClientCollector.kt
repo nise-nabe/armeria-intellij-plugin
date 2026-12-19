@@ -385,28 +385,20 @@ object ArmeriaClientCollector {
     }
 
     /**
-     * Client URI label for `WebClient.of(...)`-style arguments. Falls back to the raw
-     * expression text so dynamically computed URIs still appear in the Clients explorer.
+     * Client URI label for `WebClient.of(...)`-style arguments. Follows local-variable
+     * initializers like invocation collection, then falls back to the raw expression
+     * text so dynamically computed URIs still appear in the Clients explorer.
      */
-    fun extractString(expression: PsiExpression?): String? =
-        when (expression) {
-            null -> {
-                null
-            }
-
-            is PsiLiteralExpression -> {
-                expression.value as? String
-            }
-
-            else -> {
-                val constantValue =
-                    JavaPsiFacade
-                        .getInstance(expression.project)
-                        .constantEvaluationHelper
-                        .computeConstantExpression(expression) as? String
-                constantValue ?: expression.text.takeIf { StringUtil.isNotEmpty(it) }
-            }
+    fun extractString(expression: PsiExpression?): String? {
+        if (expression == null) {
+            return null
         }
+        extractResolvedString(expression)?.let { return it }
+        if (expression is PsiLiteralExpression) {
+            return expression.value as? String
+        }
+        return expression.text.takeIf { StringUtil.isNotEmpty(it) }
+    }
 
     fun extractResolvedString(expression: PsiExpression?): String? = extractResolvedString(expression, mutableSetOf())
 

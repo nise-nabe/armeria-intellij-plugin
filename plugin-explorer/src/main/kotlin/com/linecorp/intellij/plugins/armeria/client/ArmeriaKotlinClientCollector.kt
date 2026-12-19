@@ -542,6 +542,88 @@ object ArmeriaKotlinClientCollector {
         return receiver?.text
     }
 
+    fun resolvedOwnerClassName(call: KtCallExpression): String? = ArmeriaKotlinClientInvocationCollector.resolvedOwnerClassName(call)
+
+    /**
+     * Owner class for Kotlin client line markers. Prefers a resolved method owner, then
+     * the same import/FQCN lookup client collection uses, then the receiver factory or
+     * typed variable. Unresolved simple names without an import are rejected.
+     */
+    fun clientOwnerClassNameForMarker(call: KtCallExpression): String? {
+        resolvedOwnerClassName(call)?.let { return it }
+        resolveContainingClass(call)?.let { return it }
+        return clientOwnerFromReceiver(qualifierReceiver(call), mutableSetOf(), hops = 0)
+    }
+
+    private fun clientOwnerFromReceiver(
+        receiver: KtExpression?,
+        visited: MutableSet<KtExpression>,
+        hops: Int,
+    ): String? {
+        val unwrapped = ArmeriaKotlinExpressionSupport.unwrapKotlinExpression(receiver) ?: return null
+        if (hops > 4 || !visited.add(unwrapped)) {
+            return null
+        }
+        return when (unwrapped) {
+            is KtCallExpression -> {
+                resolvedOwnerClassName(unwrapped)
+                    ?: resolveContainingClass(unwrapped)
+                    ?: clientOwnerFromReceiver(qualifierReceiver(unwrapped), visited, hops + 1)
+            }
+
+            is KtNameReferenceExpression -> {
+                when (val resolved = unwrapped.references.firstOrNull()?.resolve()) {
+                    is PsiClass -> {
+                        resolved.qualifiedName
+                    }
+
+                    is KtClassOrObject -> {
+                        resolved.fqName?.asString()
+                    }
+
+                    is KtProperty -> {
+                        clientOwnerFromTypeText(
+                            resolved.typeReference?.text,
+                            unwrapped.containingFile as? KtFile,
+                        )
+                    }
+
+                    is PsiVariable -> {
+                        resolved.type.canonicalText.takeIf { ArmeriaClientSupport.protocolForClass(it) != null }
+                    }
+
+                    else -> {
+                        protocolForClassBySimpleName(
+                            unwrapped.getReferencedName(),
+                            unwrapped.containingFile as? KtFile,
+                        )
+                    }
+                }
+            }
+
+            is KtQualifiedExpression -> {
+                clientOwnerFromReceiver(unwrapped.selectorExpression, visited, hops + 1)
+                    ?: clientOwnerFromReceiver(unwrapped.receiverExpression, visited, hops + 1)
+            }
+
+            else -> {
+                null
+            }
+        }
+    }
+
+    private fun clientOwnerFromTypeText(
+        typeText: String?,
+        file: KtFile?,
+    ): String? {
+        if (typeText.isNullOrBlank()) {
+            return null
+        }
+        val normalized = typeText.substringBefore('<').trim()
+        ArmeriaClientSupport.protocolForClass(normalized)?.let { return normalized }
+        return protocolForClassBySimpleName(normalized.substringAfterLast('.'), file)
+    }
+
     fun resolveContainingClass(call: KtCallExpression): String? {
         val callee = call.calleeExpression ?: return null
         val references =

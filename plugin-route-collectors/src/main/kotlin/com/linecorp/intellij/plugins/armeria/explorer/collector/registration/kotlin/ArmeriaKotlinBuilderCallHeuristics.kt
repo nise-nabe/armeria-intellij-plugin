@@ -30,6 +30,9 @@ object ArmeriaKotlinBuilderCallHeuristics {
         if (resolvesKotlinCallToArmeriaServerBuilder(call)) {
             return true
         }
+        if (resolveKotlinRegistrationMethodClass(call) != null) {
+            return false
+        }
         val dotQualified =
             when (val callee = call.calleeExpression) {
                 is KtDotQualifiedExpression -> callee

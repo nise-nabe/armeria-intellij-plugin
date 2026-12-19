@@ -68,7 +68,11 @@ object ArmeriaKotlinExpressionSupport {
                 argument.getArgumentName()?.asName?.identifier == parameterName
             }?.getArgumentExpression()
             ?.let { return it }
-        return arguments.getOrNull(positionalIndex)?.getArgumentExpression()
+        // Named arguments occupy source slots without filling positional indexes.
+        return arguments
+            .filter { argument -> argument.getArgumentName() == null }
+            .getOrNull(positionalIndex)
+            ?.getArgumentExpression()
     }
 
     /**

@@ -9,6 +9,10 @@ internal object ArmeriaJavaBuilderCallHeuristics {
         if (resolvesToArmeriaServerBuilder(expression)) {
             return true
         }
+        val resolvedClass = expression.resolveMethod()?.containingClass?.qualifiedName
+        if (resolvedClass != null) {
+            return false
+        }
         val qualifierText = expression.methodExpression.qualifierExpression?.text ?: return false
         return ArmeriaRouteSupport.looksLikeServerBuilderReceiverText(qualifierText) ||
             ArmeriaRouteSupport.looksLikeRouteDecoratorReceiverText(qualifierText)

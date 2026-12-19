@@ -100,6 +100,39 @@ class ArmeriaMissingDocServiceInspectionTest : ArmeriaFixtureTestBase5() {
         assertHighlighted(expected = true)
     }
 
+    @Test
+    fun ignoresUnrelatedAnnotatedService() {
+        myFixture.addClass(
+            """
+            package example;
+
+            public class Unrelated {
+                public static Unrelated builder() {
+                    return new Unrelated();
+                }
+
+                public Unrelated annotatedService(Object service) {
+                    return this;
+                }
+            }
+            """.trimIndent(),
+        )
+        myFixture.configureByText(
+            "Main.java",
+            """
+            package example;
+
+            public class Main {
+                public static void main(String[] args) {
+                    Unrelated.builder().annotatedService(new HelloService());
+                }
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass("package example; public class HelloService {}")
+        assertHighlighted(expected = false)
+    }
+
     private fun configureMain(body: String) {
         myFixture.addClass(
             """

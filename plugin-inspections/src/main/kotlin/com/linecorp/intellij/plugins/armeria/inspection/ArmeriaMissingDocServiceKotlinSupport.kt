@@ -4,8 +4,10 @@ import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiVariable
 import com.intellij.psi.util.PsiTreeUtil
+import com.linecorp.intellij.plugins.armeria.explorer.collector.registration.kotlin.ArmeriaKotlinBuilderCallHeuristics
 import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaKnownHttpServiceClassifier
 import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaKotlinExpressionSupport
+import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaRouteSupport
 import com.linecorp.intellij.plugins.armeria.explorer.support.KnownHttpServiceKind
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
@@ -36,10 +38,15 @@ internal object ArmeriaMissingDocServiceKotlinSupport {
                 }
 
                 "annotatedService" -> {
-                    annotatedOrRpc += call
+                    if (ArmeriaKotlinBuilderCallHeuristics.looksLikeKotlinBuilderCall(call)) {
+                        annotatedOrRpc += call
+                    }
                 }
 
                 "service", "serviceUnder" -> {
+                    if (!ArmeriaKotlinBuilderCallHeuristics.looksLikeKotlinBuilderCall(call)) {
+                        continue
+                    }
                     val implementation = serviceImplementation(call) ?: continue
                     val kind = classifyExpression(implementation)
                     if (kind == KnownHttpServiceKind.DOC_SERVICE) {
@@ -72,13 +79,14 @@ internal object ArmeriaMissingDocServiceKotlinSupport {
                 ?: return false
         val receiver = ArmeriaKotlinExpressionSupport.unwrapKotlinExpression(receiverExpression)
         if (receiver is KtNameReferenceExpression) {
-            if (receiver.getReferencedName() == "Server") {
-                return true
-            }
             val resolved = receiver.references.firstOrNull()?.resolve()
-            if (resolved is PsiClass && resolved.qualifiedName == "com.linecorp.armeria.server.Server") {
-                return true
+            if (resolved is PsiClass) {
+                return resolved.qualifiedName == ArmeriaRouteSupport.ARMERIA_SERVER_CLASS
             }
+            if (resolved != null) {
+                return false
+            }
+            return receiver.getReferencedName() == "Server"
         }
         return false
     }

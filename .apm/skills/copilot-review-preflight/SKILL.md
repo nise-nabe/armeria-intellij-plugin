@@ -27,7 +27,7 @@ final pass before requesting review.
 
 | Area | Skill |
 |------|-------|
-| **Route task first** | `workflow-router` |
+| **Route task first** | matching on-demand skill under `.apm/skills/` |
 | **`/thermos` branch audit** | `thermo-nuclear-review` |
 | **Cloud Agent post-implementation verify** | `thermo-nuclear-review` (self-verification) |
 | **Addressing PR review comments** | `pr-review-response` |

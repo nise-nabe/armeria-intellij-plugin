@@ -24,6 +24,7 @@ import com.linecorp.intellij.plugins.armeria.editor.ArmeriaFileEditorOpenSupport
 import com.linecorp.intellij.plugins.armeria.explorer.model.ArmeriaRoute
 import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaKotlinPluginSupport
 import com.linecorp.intellij.plugins.armeria.message
+import com.linecorp.intellij.plugins.armeria.pluginUnloadDisposable
 
 /**
  * Java/Core test-method insertion entry point.
@@ -46,6 +47,7 @@ internal object ArmeriaTestMethodInserter {
             .nonBlocking<PreparedInsertion> { prepareInsertion(project, route, editorContext) }
             .inSmartMode(project)
             .expireWith(project)
+            .expireWhen { pluginUnloadDisposable().isDisposed }
             .coalesceBy(this, route.httpMethod, route.path, route.target, route.moduleName)
             .finishOnUiThread(ModalityState.defaultModalityState()) { prepared ->
                 completeInsertion(project, prepared)

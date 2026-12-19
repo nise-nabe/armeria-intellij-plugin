@@ -38,7 +38,7 @@ internal class ArmeriaProtoRpcLineMarkerProvider : LineMarkerProvider {
         val resolved = resolveProtoGrpcMethod(method) ?: return null
         return ArmeriaRouteLineMarkerSupport.createGrpcMarker(
             element,
-            message("marker.grpc.rpc", resolved.path),
+            message("marker.grpc.rpc", ArmeriaRouteLineMarkerSupport.escapeTooltip(resolved.path)),
         )
     }
 }

@@ -136,4 +136,58 @@ class ArmeriaKotlinExtendedRegistrationCollectorVirtualHostTest : ArmeriaFixture
         assertEquals("/files/", fileRoute.path)
         assertEquals("api.example.com", fileRoute.virtualHostName)
     }
+
+    fun testCollectKotlinVirtualHostWithReversedNamedArguments() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            import com.linecorp.armeria.server.Server
+
+            fun main() {
+                Server.builder()
+                    .virtualHost(customizer = { sb -> sb.service("/api", ApiService()) }, hostname = "api.example.com")
+                    .build()
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass("package example; public class ApiService {}")
+
+        val routes = ArmeriaRouteCollector.collect(project)
+        val virtualHostRoute = routes.firstOrNull { it.routeMatch == RouteMatch.VIRTUAL_HOST }
+        kotlinAssertNotNull(virtualHostRoute)
+        assertEquals("api.example.com", virtualHostRoute.virtualHostName)
+        val serviceRoute = routes.firstOrNull { it.routeMatch == RouteMatch.SERVICE }
+        kotlinAssertNotNull(serviceRoute)
+        assertEquals("api.example.com", serviceRoute.virtualHostName)
+    }
+
+    fun testUnresolvedKotlinVirtualHostDoesNotUsePlaceholder() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            import com.linecorp.armeria.server.Server
+
+            fun host(): String = System.getenv("HOST")
+
+            fun main() {
+                Server.builder()
+                    .virtualHost(host())
+                    .service("/api", ApiService())
+                    .build()
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass("package example; public class ApiService {}")
+
+        val routes = ArmeriaRouteCollector.collect(project)
+        assertEquals(null, routes.firstOrNull { it.routeMatch == RouteMatch.VIRTUAL_HOST })
+        val serviceRoute = routes.firstOrNull { it.routeMatch == RouteMatch.SERVICE }
+        kotlinAssertNotNull(serviceRoute)
+        assertEquals("/api", serviceRoute.path)
+        assertEquals("", serviceRoute.virtualHostName)
+    }
 }

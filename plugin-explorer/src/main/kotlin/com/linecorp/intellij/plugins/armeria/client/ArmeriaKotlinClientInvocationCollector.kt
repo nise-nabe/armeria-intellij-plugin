@@ -5,6 +5,7 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiEnumConstant
 import com.intellij.psi.PsiField
 import com.intellij.psi.PsiMethod
+import com.intellij.psi.PsiReference
 import com.intellij.psi.PsiVariable
 import com.intellij.psi.util.PsiTreeUtil
 import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaKotlinExpressionSupport
@@ -104,39 +105,46 @@ internal object ArmeriaKotlinClientInvocationCollector {
         return ArmeriaClientInvocationSupport.containsHttpClientSimpleName(receiver)
     }
 
-    private fun resolvedOwnerClassName(call: KtCallExpression): String? {
-        val callee = call.calleeExpression ?: return null
-        val references =
-            when (callee) {
-                is KtNameReferenceExpression -> callee.references.toList()
-                is KtQualifiedExpression -> callee.references.toList()
-                else -> emptyList()
-            }
+    internal fun resolvedOwnerClassName(call: KtCallExpression): String? {
+        val references = mutableListOf<PsiReference>()
+        (call.parent as? KtDotQualifiedExpression)?.references?.let(references::addAll)
+        val callee = call.calleeExpression
+        when (callee) {
+            is KtNameReferenceExpression -> references += callee.references
+            is KtQualifiedExpression -> references += callee.references
+        }
+        references += call.references
         for (reference in references) {
-            when (val resolved = reference.resolve()) {
-                is PsiMethod -> {
-                    resolved.containingClass?.qualifiedName?.let { return it }
-                }
-
-                is PsiClass -> {
-                    resolved.qualifiedName?.let { return it }
-                }
-
-                is KtNamedFunction -> {
-                    PsiTreeUtil
-                        .getParentOfType(resolved, KtClass::class.java)
-                        ?.fqName
-                        ?.asString()
-                        ?.let { return it }
-                }
-
-                is KtClass -> {
-                    resolved.fqName?.asString()?.let { return it }
-                }
-            }
+            ownerClassName(reference.resolve())?.let { return it }
         }
         return null
     }
+
+    private fun ownerClassName(resolved: PsiElement?): String? =
+        when (resolved) {
+            is PsiMethod -> {
+                resolved.containingClass?.qualifiedName
+            }
+
+            is PsiClass -> {
+                resolved.qualifiedName
+            }
+
+            is KtNamedFunction -> {
+                PsiTreeUtil
+                    .getParentOfType(resolved, KtClass::class.java)
+                    ?.fqName
+                    ?.asString()
+            }
+
+            is KtClass -> {
+                resolved.fqName?.asString()
+            }
+
+            else -> {
+                null
+            }
+        }
 
     private fun invocationTarget(
         call: KtCallExpression,

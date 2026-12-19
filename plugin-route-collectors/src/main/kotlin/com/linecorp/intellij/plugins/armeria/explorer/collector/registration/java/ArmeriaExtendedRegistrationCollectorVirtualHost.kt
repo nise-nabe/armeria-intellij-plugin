@@ -13,7 +13,6 @@ import com.linecorp.intellij.plugins.armeria.explorer.model.CoreServiceRegistrat
 import com.linecorp.intellij.plugins.armeria.explorer.model.RouteMatch
 import com.linecorp.intellij.plugins.armeria.explorer.model.RouteProtocol
 import com.linecorp.intellij.plugins.armeria.explorer.model.ServiceRegistrationMethod
-import com.linecorp.intellij.plugins.armeria.message
 
 internal object ArmeriaExtendedRegistrationCollectorVirtualHost {
     fun addVirtualHost(
@@ -24,7 +23,7 @@ internal object ArmeriaExtendedRegistrationCollectorVirtualHost {
         val key = ArmeriaJavaRegistrationChainSupport.registrationKey(expression) ?: return
         val hostname =
             ArmeriaJavaRegistrationChainSupport.extractString(expression.argumentList.expressions.firstOrNull())
-                ?: message("route.explorer.target.virtualHost")
+                ?: return
         if (seenRegistrations.add(key)) {
             routes +=
                 ArmeriaRoute.create(

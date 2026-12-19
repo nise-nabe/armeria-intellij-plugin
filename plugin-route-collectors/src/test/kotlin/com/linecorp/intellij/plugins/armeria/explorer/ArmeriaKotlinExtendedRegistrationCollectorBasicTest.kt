@@ -80,6 +80,51 @@ class ArmeriaKotlinExtendedRegistrationCollectorBasicTest : ArmeriaFixtureTestBa
         )
     }
 
+    fun testCollectKotlinFileServiceWithReversedNamedArguments() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            import com.linecorp.armeria.server.Server
+            import java.io.File
+
+            fun main() {
+                Server.builder()
+                    .fileService(root = File("/tmp"), path = "/files/")
+                    .build()
+            }
+            """.trimIndent(),
+        )
+
+        collectRoutes()
+            .also { it.singleRoute() }
+            .assertRoute(RouteMatch.FILE_SERVICE, path = "/files/")
+            .also { route ->
+                assertEquals(FileServiceRootKind.FILE_SYSTEM, route.fileServiceRoot?.kind)
+                assertEquals("/tmp", route.fileServiceRoot?.path)
+            }
+    }
+
+    fun testCollectKotlinHealthCheckWithNamedPath() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            import com.linecorp.armeria.server.Server
+
+            fun main() {
+                Server.builder()
+                    .healthCheckService(path = "/ready")
+                    .build()
+            }
+            """.trimIndent(),
+        )
+
+        collectRoutes().also { it.singleRoute() }.assertRoute(RouteMatch.HEALTH_CHECK, path = "/ready")
+    }
+
     fun testCollectKotlinHealthCheckRegistration() {
         configureFixture("extendedRegistration/kotlin/basic/healthCheck/Main.kt")
         collectRoutes()

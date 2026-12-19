@@ -1,6 +1,7 @@
 package com.linecorp.intellij.plugins.armeria.explorer.collector.registration.java
 
 import com.intellij.psi.JavaPsiFacade
+import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiExpression
 import com.intellij.psi.PsiLiteralExpression
 import com.intellij.psi.PsiMethodCallExpression
@@ -61,13 +62,14 @@ internal object ArmeriaExtendedRegistrationCollectorDiscovery {
     private fun extractRegistration(
         expression: PsiExpression?,
         hops: Int = 0,
+        visited: MutableSet<PsiElement> = mutableSetOf(),
     ): DiscoveryRegistration? {
-        if (expression == null || hops > MAX_INITIALIZER_HOPS) {
+        if (expression == null || hops > MAX_INITIALIZER_HOPS || !visited.add(expression)) {
             return null
         }
         return when (expression) {
             is PsiMethodCallExpression -> {
-                val factoryCall = findListenerFactoryCall(expression) ?: return null
+                val factoryCall = findListenerFactoryCall(expression, visited) ?: return null
                 registrationFromFactoryCall(factoryCall)
             }
 
@@ -86,12 +88,15 @@ internal object ArmeriaExtendedRegistrationCollectorDiscovery {
             }
 
             is PsiParenthesizedExpression -> {
-                extractRegistration(expression.expression, hops + 1)
+                extractRegistration(expression.expression, hops + 1, visited)
             }
 
             is PsiReferenceExpression -> {
-                val initializer = (expression.resolve() as? PsiVariable)?.initializer ?: return null
-                extractRegistration(initializer, hops + 1)
+                val variable = expression.resolve() as? PsiVariable ?: return null
+                if (!visited.add(variable)) {
+                    return null
+                }
+                extractRegistration(variable.initializer, hops + 1, visited)
             }
 
             else -> {
@@ -106,7 +111,10 @@ internal object ArmeriaExtendedRegistrationCollectorDiscovery {
      * When the innermost qualifier is a variable (e.g. `lb.build()` where `lb` was assigned a builder
      * chain), hops into that variable's initializer.
      */
-    private fun findListenerFactoryCall(start: PsiMethodCallExpression): PsiMethodCallExpression? {
+    private fun findListenerFactoryCall(
+        start: PsiMethodCallExpression,
+        visited: MutableSet<PsiElement>,
+    ): PsiMethodCallExpression? {
         var current: PsiMethodCallExpression? = start
         var variableHops = 0
         while (current != null && variableHops <= MAX_INITIALIZER_HOPS) {
@@ -119,15 +127,22 @@ internal object ArmeriaExtendedRegistrationCollectorDiscovery {
             if (previous != null) {
                 current = previous
             } else {
-                current = qualifierVariableInitializer(current)?.also { variableHops++ }
+                current = qualifierVariableInitializer(current, visited)?.also { variableHops++ }
             }
         }
         return null
     }
 
-    private fun qualifierVariableInitializer(call: PsiMethodCallExpression): PsiMethodCallExpression? {
+    private fun qualifierVariableInitializer(
+        call: PsiMethodCallExpression,
+        visited: MutableSet<PsiElement>,
+    ): PsiMethodCallExpression? {
         val qualifier = call.methodExpression.qualifierExpression as? PsiReferenceExpression ?: return null
-        return (qualifier.resolve() as? PsiVariable)?.initializer as? PsiMethodCallExpression
+        val variable = qualifier.resolve() as? PsiVariable ?: return null
+        if (!visited.add(variable)) {
+            return null
+        }
+        return variable.initializer as? PsiMethodCallExpression
     }
 
     private fun listenerRegistry(factoryCall: PsiMethodCallExpression): DiscoveryRegistry? {
@@ -241,20 +256,39 @@ internal object ArmeriaExtendedRegistrationCollectorDiscovery {
     private fun extractTextLike(
         expression: PsiExpression?,
         hops: Int = 0,
+        visited: MutableSet<PsiElement> = mutableSetOf(),
     ): String? {
-        if (expression == null || hops > MAX_INITIALIZER_HOPS) {
+        if (expression == null || hops > MAX_INITIALIZER_HOPS || !visited.add(expression)) {
             return null
         }
         extractConstantString(expression)?.let { return it }
         val nested =
             when (expression) {
-                is PsiMethodCallExpression -> expression.argumentList.expressions.singleOrNull()
-                is PsiNewExpression -> expression.argumentList?.expressions?.singleOrNull()
-                is PsiParenthesizedExpression -> expression.expression
-                is PsiReferenceExpression -> (expression.resolve() as? PsiVariable)?.initializer
-                else -> null
+                is PsiMethodCallExpression -> {
+                    expression.argumentList.expressions.singleOrNull()
+                }
+
+                is PsiNewExpression -> {
+                    expression.argumentList?.expressions?.singleOrNull()
+                }
+
+                is PsiParenthesizedExpression -> {
+                    expression.expression
+                }
+
+                is PsiReferenceExpression -> {
+                    val variable = expression.resolve() as? PsiVariable ?: return null
+                    if (!visited.add(variable)) {
+                        return null
+                    }
+                    variable.initializer
+                }
+
+                else -> {
+                    null
+                }
             } ?: return null
-        return extractTextLike(nested, hops + 1)
+        return extractTextLike(nested, hops + 1, visited)
     }
 
     private fun extractConstantString(expression: PsiExpression): String? {

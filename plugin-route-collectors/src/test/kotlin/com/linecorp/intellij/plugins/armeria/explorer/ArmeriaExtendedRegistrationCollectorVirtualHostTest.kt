@@ -173,4 +173,32 @@ class ArmeriaExtendedRegistrationCollectorVirtualHostTest : ArmeriaFixtureTestBa
         assertEquals("/files/", fileRoute.path)
         assertEquals("api.example.com", fileRoute.virtualHostName)
     }
+
+    fun testUnresolvedVirtualHostDoesNotUsePlaceholder() {
+        myFixture.configureByText(
+            "Main.java",
+            """
+            package example;
+
+            import com.linecorp.armeria.server.Server;
+
+            public class Main {
+                public static void main(String[] args) {
+                    Server.builder()
+                        .virtualHost(System.getenv("HOST"))
+                        .service("/api", new ApiService())
+                        .build();
+                }
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass("package example; public class ApiService {}")
+
+        val routes = ArmeriaRouteCollector.collect(project)
+        assertEquals(null, routes.firstOrNull { it.routeMatch == RouteMatch.VIRTUAL_HOST })
+        val serviceRoute = routes.firstOrNull { it.routeMatch == RouteMatch.SERVICE }
+        kotlinAssertNotNull(serviceRoute)
+        assertEquals("/api", serviceRoute.path)
+        assertEquals("", serviceRoute.virtualHostName)
+    }
 }

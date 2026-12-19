@@ -34,6 +34,17 @@ class ArmeriaIdlRouteCollectorTest : ArmeriaFixtureTestBase() {
         assertEquals(GraphqlOperation("Query", "posts"), operations[1])
     }
 
+    fun testParseGraphqlCompactTypeBodyKeepsEveryField() {
+        val operations =
+            ArmeriaGraphqlRouteCollector.parseOperations(
+                "type Query { user: User posts: [Post!]! }",
+            )
+
+        assertEquals(2, operations.size)
+        assertEquals(GraphqlOperation("Query", "user"), operations[0])
+        assertEquals(GraphqlOperation("Query", "posts"), operations[1])
+    }
+
     fun testParseGraphqlExtendTypeAndSubscription() {
         val operations =
             ArmeriaGraphqlRouteCollector.parseOperations(

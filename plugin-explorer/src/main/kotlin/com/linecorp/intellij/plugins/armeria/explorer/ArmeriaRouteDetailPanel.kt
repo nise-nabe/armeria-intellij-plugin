@@ -230,6 +230,7 @@ class ArmeriaRouteDetailPanel(
             }.inSmartMode(project)
             .expireWith(project)
             .expireWhen { pluginUnloadDisposable().isDisposed }
+            .coalesceBy(this, routeGeneration, root)
             .finishOnUiThread(ModalityState.any()) { resolved ->
                 if (generation != routeGeneration || resolved) {
                     return@finishOnUiThread

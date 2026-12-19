@@ -431,8 +431,8 @@ internal object ArmeriaServerDecoratorSupport {
 
     private fun looksLikeServerBuilderCall(expression: PsiMethodCallExpression): Boolean {
         val resolvedClass = expression.resolveMethod()?.containingClass?.qualifiedName
-        if (resolvedClass?.startsWith(ArmeriaRouteSupport.ARMERIA_SERVER_PACKAGE_PREFIX) == true) {
-            return true
+        if (resolvedClass != null) {
+            return resolvedClass.startsWith(ArmeriaRouteSupport.ARMERIA_SERVER_PACKAGE_PREFIX)
         }
         val qualifierText = expression.methodExpression.qualifierExpression?.text ?: return false
         return ArmeriaRouteSupport.looksLikeServerBuilderReceiverText(qualifierText)

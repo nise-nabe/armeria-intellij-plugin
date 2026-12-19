@@ -73,47 +73,43 @@ object ArmeriaGraphqlRouteCollector {
         body: String,
     ): List<GraphqlOperation> {
         val fields = mutableListOf<GraphqlOperation>()
-        val lines = body.lineSequence().toList()
         var index = 0
-        while (index < lines.size) {
-            var line = lines[index].trim()
-            if (line.isEmpty()) {
-                index++
-                continue
-            }
-            var parenthesisDepth = parenthesisDelta(line)
-            index++
-            while (parenthesisDepth > 0 && index < lines.size) {
-                line += " " + lines[index].trim()
-                parenthesisDepth += parenthesisDelta(lines[index])
-                index++
-            }
-            val fieldMatch = FIELD_LINE_PATTERN.find(line.trim())
-            if (fieldMatch != null) {
-                fields += GraphqlOperation(operationType, fieldMatch.groupValues[1])
+        var parenthesisDepth = 0
+        while (index < body.length) {
+            val character = body[index]
+            when {
+                character == '(' -> {
+                    parenthesisDepth++
+                    index++
+                }
+
+                character == ')' -> {
+                    if (parenthesisDepth > 0) {
+                        parenthesisDepth--
+                    }
+                    index++
+                }
+
+                parenthesisDepth == 0 && isFieldNameStart(character) -> {
+                    val match = FIELD_PATTERN.find(body, index)
+                    if (match != null && match.range.first == index) {
+                        fields += GraphqlOperation(operationType, match.groupValues[1])
+                        index = match.range.last + 1
+                    } else {
+                        index++
+                    }
+                }
+
+                else -> {
+                    index++
+                }
             }
         }
         return fields
     }
 
-    private fun parenthesisDelta(line: String): Int {
-        var delta = 0
-        for (character in line) {
-            when (character) {
-                '(' -> {
-                    delta++
-                }
+    private fun isFieldNameStart(character: Char): Boolean = character == '_' || character.isLetter()
 
-                ')' -> {
-                    if (delta > 0) {
-                        delta--
-                    }
-                }
-            }
-        }
-        return delta
-    }
-
-    private val FIELD_LINE_PATTERN = Regex("""^(\w+)\s*(?:\([^)]*\))?\s*:""")
+    private val FIELD_PATTERN = Regex("""(\w+)\s*(?:\((?:[^()]|\([^()]*\))*\))?\s*:""")
     private val GRAPHQL_EXTENSIONS = listOf("graphql", "graphqls")
 }

@@ -29,7 +29,8 @@ internal object ArmeriaKotlinFileServiceRootSupport {
 
     /** `fileService(path, ...)` registrations — [arguments] includes the mount path at index 0. */
     fun extractFromFileServiceArguments(arguments: List<KtValueArgument>): FileServiceRoot? {
-        val rootExpression = arguments.getOrNull(1)?.getArgumentExpression() ?: return null
+        val rootExpression =
+            ArmeriaKotlinExpressionSupport.findArgumentExpression(arguments, "root", 1) ?: return null
         extractFromServiceExpression(rootExpression)?.let { return it }
         return fileSystemRootFromExpression(rootExpression, mutableSetOf())
     }

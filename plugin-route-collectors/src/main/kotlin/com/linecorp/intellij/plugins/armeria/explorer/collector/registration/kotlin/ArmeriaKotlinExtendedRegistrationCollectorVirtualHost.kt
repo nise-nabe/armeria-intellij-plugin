@@ -10,7 +10,6 @@ import com.linecorp.intellij.plugins.armeria.explorer.model.RouteMatch
 import com.linecorp.intellij.plugins.armeria.explorer.model.RouteProtocol
 import com.linecorp.intellij.plugins.armeria.explorer.model.ServiceRegistrationMethod
 import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaKotlinExpressionSupport
-import com.linecorp.intellij.plugins.armeria.message
 import com.linecorp.intellij.plugins.armeria.psi.forEachDescendant
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtExpression
@@ -24,10 +23,9 @@ internal object ArmeriaKotlinExtendedRegistrationCollectorVirtualHost {
         seenRegistrations: MutableSet<String>,
     ) {
         val key = ArmeriaKotlinRegistrationChainSupport.registrationKey(call) ?: return
-        val pathArg = call.valueArguments.firstOrNull()?.getArgumentExpression()
-        val hostname =
-            ArmeriaKotlinExpressionSupport.extractKotlinStringConstant(pathArg)
-                ?: message("route.explorer.target.virtualHost")
+        val hostnameArg =
+            ArmeriaKotlinExpressionSupport.findArgumentExpression(call.valueArguments, "hostname", 0)
+        val hostname = ArmeriaKotlinExpressionSupport.extractKotlinStringConstant(hostnameArg) ?: return
         if (seenRegistrations.add(key)) {
             routes +=
                 ArmeriaRoute.create(

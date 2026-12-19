@@ -48,6 +48,148 @@ class ArmeriaSpringMvcInheritanceRouteCollectorTest : ArmeriaFixtureTestBase() {
         assertEquals(listOf("/api"), springMvcRoutes.map { it.path })
     }
 
+    fun testUnresolvedMethodMappingDoesNotCollapseToClassPrefix() {
+        myFixture.configureByText(
+            "ApiController.java",
+            """
+            package example;
+
+            import org.springframework.web.bind.annotation.GetMapping;
+            import org.springframework.web.bind.annotation.RequestMapping;
+            import org.springframework.web.bind.annotation.RestController;
+
+            @RestController
+            @RequestMapping("/api")
+            public class ApiController {
+                private static String dynamicPath() {
+                    return "/users";
+                }
+
+                @GetMapping(dynamicPath())
+                public String users() {
+                    return "ok";
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val springMvcRoutes = ArmeriaSpringMvcRouteCollector.collect(project, GlobalSearchScope.projectScope(project))
+
+        assertTrue(springMvcRoutes.isEmpty())
+    }
+
+    fun testNonConstantFieldMappingDoesNotCollapseToClassPrefix() {
+        myFixture.configureByText(
+            "ApiController.java",
+            """
+            package example;
+
+            import org.springframework.web.bind.annotation.GetMapping;
+            import org.springframework.web.bind.annotation.RequestMapping;
+            import org.springframework.web.bind.annotation.RestController;
+
+            @RestController
+            @RequestMapping("/api")
+            public class ApiController {
+                static String PATH = System.getenv("USERS");
+
+                @GetMapping(PATH)
+                public String users() {
+                    return "ok";
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val springMvcRoutes = ArmeriaSpringMvcRouteCollector.collect(project, GlobalSearchScope.projectScope(project))
+
+        assertTrue(springMvcRoutes.isEmpty())
+    }
+
+    fun testUnresolvedClassMappingDoesNotEmitSlashPrefixedRoutes() {
+        myFixture.configureByText(
+            "ApiController.java",
+            """
+            package example;
+
+            import org.springframework.web.bind.annotation.GetMapping;
+            import org.springframework.web.bind.annotation.RequestMapping;
+            import org.springframework.web.bind.annotation.RestController;
+
+            @RestController
+            @RequestMapping(ApiController.prefix())
+            public class ApiController {
+                static String prefix() {
+                    return "/api";
+                }
+
+                @GetMapping("/users")
+                public String users() {
+                    return "ok";
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val springMvcRoutes = ArmeriaSpringMvcRouteCollector.collect(project, GlobalSearchScope.projectScope(project))
+
+        assertTrue(springMvcRoutes.isEmpty())
+    }
+
+    fun testPlaceholderMethodMappingDoesNotCollapseToClassPrefix() {
+        myFixture.configureByText(
+            "ApiController.java",
+            """
+            package example;
+
+            import org.springframework.web.bind.annotation.GetMapping;
+            import org.springframework.web.bind.annotation.RequestMapping;
+            import org.springframework.web.bind.annotation.RestController;
+
+            @RestController
+            @RequestMapping("/api")
+            public class ApiController {
+                @GetMapping("${'$'}{api.users}")
+                public String users() {
+                    return "ok";
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val springMvcRoutes = ArmeriaSpringMvcRouteCollector.collect(project, GlobalSearchScope.projectScope(project))
+
+        assertEquals(listOf("/api/\${api.users}"), springMvcRoutes.map { it.path })
+    }
+
+    fun testKotlinInterpolatedMappingDoesNotCollapseToClassPrefix() {
+        myFixture.configureByText(
+            "ApiController.kt",
+            """
+            package example
+
+            import org.springframework.web.bind.annotation.GetMapping
+            import org.springframework.web.bind.annotation.RequestMapping
+            import org.springframework.web.bind.annotation.RestController
+
+            @RestController
+            @RequestMapping("/api")
+            class ApiController {
+                @GetMapping("/users/${'$'}version")
+                fun users(): String = "ok"
+
+                companion object {
+                    const val version = "v1"
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val springMvcRoutes = ArmeriaSpringMvcRouteCollector.collect(project, GlobalSearchScope.projectScope(project))
+
+        assertTrue(springMvcRoutes.isEmpty())
+    }
+
     fun testBaseClassMappingIsDiscoveredUnderConcreteController() {
         configureTomcatMount("/spring/")
         myFixture.addClass(

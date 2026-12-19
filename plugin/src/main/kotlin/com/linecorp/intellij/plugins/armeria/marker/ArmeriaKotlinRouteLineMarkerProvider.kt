@@ -41,7 +41,11 @@ internal class ArmeriaKotlinRouteLineMarkerProvider : LineMarkerProvider {
         val path = ArmeriaRouteNavigationSupport.routePath(function)
         return ArmeriaRouteLineMarkerSupport.createMarker(
             function.nameIdentifier ?: function,
-            message("marker.route.annotated", httpMethod, path),
+            message(
+                "marker.route.annotated",
+                ArmeriaRouteLineMarkerSupport.escapeTooltip(httpMethod),
+                ArmeriaRouteLineMarkerSupport.escapeTooltip(path),
+            ),
         )
     }
 
@@ -62,7 +66,11 @@ internal class ArmeriaKotlinRouteLineMarkerProvider : LineMarkerProvider {
         val path = kotlinRegistrationPath(methodName, call.valueArguments) ?: return null
         return ArmeriaRouteLineMarkerSupport.createMarker(
             element,
-            message("marker.route.registration", methodName, path),
+            message(
+                "marker.route.registration",
+                ArmeriaRouteLineMarkerSupport.escapeTooltip(methodName),
+                ArmeriaRouteLineMarkerSupport.escapeTooltip(path),
+            ),
         )
     }
 

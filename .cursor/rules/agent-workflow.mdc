@@ -31,4 +31,4 @@ Modules use the JVM Test Suite plugin (`testing { suites { … } }` in `build-lo
 
 ## Skill routing
 
-Read `workflow-router` first for `/thermos`, PR comment triage, issue fixes, or Cloud Agent post-implementation verification — then only the matching on-demand skill (`thermo-nuclear-review`, `pr-review-response`, or `issue-to-pr`).
+For `/thermos` or Cloud Agent post-implementation verification, read `thermo-nuclear-review` under `.apm/skills/`. Use `copilot-review-preflight` before opening a PR that touches plugin UI, route collectors, or agent docs.
