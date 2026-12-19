@@ -4,6 +4,7 @@ import com.intellij.codeInsight.daemon.LineMarkerInfo
 import com.intellij.codeInsight.daemon.LineMarkerProviderDescriptor
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.editor.markup.GutterIconRenderer
+import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiField
 import com.intellij.psi.PsiIdentifier
@@ -46,7 +47,7 @@ class ArmeriaJUnitServerExtensionLineMarkerProvider : LineMarkerProviderDescript
             anchor,
             range,
             AllIcons.RunConfigurations.Junit,
-            { message("test.support.lineMarker.tooltip", name.orEmpty()) },
+            { message("test.support.lineMarker.tooltip", StringUtil.escapeXmlEntities(name.orEmpty())) },
             null,
             GutterIconRenderer.Alignment.CENTER,
             { message("test.support.lineMarker.name") },

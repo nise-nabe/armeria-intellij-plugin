@@ -34,6 +34,17 @@ class ArmeriaIdlRouteCollectorTest : ArmeriaFixtureTestBase() {
         assertEquals(GraphqlOperation("Query", "posts"), operations[1])
     }
 
+    fun testParseGraphqlCompactTypeBodyKeepsEveryField() {
+        val operations =
+            ArmeriaGraphqlRouteCollector.parseOperations(
+                "type Query { user: User posts: [Post!]! }",
+            )
+
+        assertEquals(2, operations.size)
+        assertEquals(GraphqlOperation("Query", "user"), operations[0])
+        assertEquals(GraphqlOperation("Query", "posts"), operations[1])
+    }
+
     fun testParseGraphqlExtendTypeAndSubscription() {
         val operations =
             ArmeriaGraphqlRouteCollector.parseOperations(
@@ -67,6 +78,80 @@ class ArmeriaIdlRouteCollectorTest : ArmeriaFixtureTestBase() {
 
         assertEquals(1, operations.size)
         assertEquals(GraphqlOperation("Query", "user"), operations.single())
+    }
+
+    fun testParseGraphqlIgnoresDescriptionStrings() {
+        val operations =
+            ArmeriaGraphqlRouteCollector.parseOperations(
+                """
+                type Query {
+                    ${"\"\"\""}
+                    See also: posts
+                    ${"\"\"\""}
+                    user: User
+                    "Filter: term"
+                    search(term: String!): [Result!]!
+                }
+                """.trimIndent(),
+            )
+
+        assertEquals(2, operations.size)
+        assertEquals(GraphqlOperation("Query", "user"), operations[0])
+        assertEquals(GraphqlOperation("Query", "search"), operations[1])
+    }
+
+    fun testParseGraphqlKeepsFieldsAfterDescriptionUrl() {
+        val operations =
+            ArmeriaGraphqlRouteCollector.parseOperations(
+                """
+                type Query {
+                    "See http://example.test"
+                    user: User
+                    posts: [Post!]!
+                }
+                """.trimIndent(),
+            )
+
+        assertEquals(2, operations.size)
+        assertEquals(GraphqlOperation("Query", "user"), operations[0])
+        assertEquals(GraphqlOperation("Query", "posts"), operations[1])
+    }
+
+    fun testParseGraphqlKeepsFieldsAfterDescriptionHash() {
+        val operations =
+            ArmeriaGraphqlRouteCollector.parseOperations(
+                """
+                type Query {
+                    "See also #posts"
+                    user: User
+                    posts: [Post!]!
+                }
+                """.trimIndent(),
+            )
+
+        assertEquals(2, operations.size)
+        assertEquals(GraphqlOperation("Query", "user"), operations[0])
+        assertEquals(GraphqlOperation("Query", "posts"), operations[1])
+    }
+
+    fun testParseGraphqlKeepsFieldsAfterEscapedBlockQuote() {
+        val operations =
+            ArmeriaGraphqlRouteCollector.parseOperations(
+                """
+                type Query {
+                    ${"\"\"\""}
+                    Use ${"\\\"\"\""}quoted${"\\\"\"\""} text
+                    posts: [Post!]!
+                    ${"\"\"\""}
+                    user: User
+                    posts: [Post!]!
+                }
+                """.trimIndent(),
+            )
+
+        assertEquals(2, operations.size)
+        assertEquals(GraphqlOperation("Query", "user"), operations[0])
+        assertEquals(GraphqlOperation("Query", "posts"), operations[1])
     }
 
     fun testParseThriftServiceMethods() {

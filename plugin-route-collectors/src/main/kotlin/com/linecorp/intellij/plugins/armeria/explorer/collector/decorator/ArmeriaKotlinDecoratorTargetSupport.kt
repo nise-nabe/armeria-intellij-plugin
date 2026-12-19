@@ -14,22 +14,34 @@ import org.jetbrains.kotlin.psi.KtParenthesizedExpression
 import org.jetbrains.kotlin.psi.KtProperty
 
 internal object ArmeriaKotlinDecoratorTargetSupport {
+    private val DECORATOR_PATH_PARAM_NAMES = listOf("pathPattern", "path", "prefix")
+
     fun extractKotlinDecoratorCandidate(call: KtCallExpression): ArmeriaDecoratorSupport.DecoratorCandidate? {
         val arguments = call.valueArguments
+        val hasNamedPathArgument =
+            arguments.any { argument ->
+                argument.getArgumentName()?.asName?.identifier in DECORATOR_PATH_PARAM_NAMES
+            }
+        val pathPatternExpression =
+            if (arguments.size >= 2 || hasNamedPathArgument) {
+                ArmeriaKotlinExpressionSupport.findArgumentExpression(arguments, DECORATOR_PATH_PARAM_NAMES, 0)
+            } else {
+                null
+            }
         val pathPattern =
-            if (arguments.size >= 2) {
+            if (pathPatternExpression != null) {
                 // An unresolvable path argument means unknown scope — do not treat
                 // the decorator as global.
-                extractKotlinPathPattern(arguments[0].getArgumentExpression()) ?: return null
+                extractKotlinPathPattern(pathPatternExpression) ?: return null
             } else {
                 null
             }
         val decoratorArgument =
-            when {
-                arguments.size >= 2 -> arguments[1].getArgumentExpression()
-                arguments.isNotEmpty() -> arguments[0].getArgumentExpression()
-                else -> return null
-            } ?: return null
+            ArmeriaKotlinExpressionSupport.findArgumentExpression(
+                arguments,
+                listOf("decorator", "decoratingHttpServiceFunction"),
+                if (pathPatternExpression != null) 1 else 0,
+            ) ?: return null
         val athenzLabel =
             ArmeriaKotlinAthenzServiceSupport
                 .extract(decoratorArgument)

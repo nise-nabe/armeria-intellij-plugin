@@ -1061,4 +1061,27 @@ class ArmeriaKotlinServiceRegistrationCollectorBasicTest : ArmeriaFixtureTestBas
         assertEquals("/static", fileRoute.fileServiceRoot?.path)
         assertEquals("", fileRoute.fileServiceRoot?.anchorClassName)
     }
+
+    fun testCollectKotlinServiceWithPathPatternNamedArgument() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            import com.linecorp.armeria.server.Server
+
+            fun main() {
+                Server.builder()
+                    .service(pathPattern = "/api", service = HelloService())
+                    .build()
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass("package example; public class HelloService {}")
+
+        val routes = ArmeriaRouteCollector.collect(project)
+        val serviceRoute = routes.firstOrNull { it.routeMatch == RouteMatch.SERVICE }
+        kotlinAssertNotNull(serviceRoute)
+        assertEquals("/api", serviceRoute.path)
+    }
 }

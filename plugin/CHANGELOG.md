@@ -16,6 +16,7 @@
 
 ### Fixed
 
+- Spring MVC omits mappings whose path arguments cannot be resolved, including `${...}` placeholders, Java client factories follow local URI initializers and later simple assignments, Kotlin registrations honor named arguments including Armeria parameter names such as `pathPattern` and `hostnamePattern`, unresolved virtual-host names are not replaced with a placeholder and their scoped registrations are omitted, GraphQL parsing keeps every field on a compact type body, ignores description strings, preserves `//` and `#` inside those strings, and keeps block-string descriptions open across escaped `\"""` quotes, and resolved non-Armeria decorator owners are not treated as Armeria builders.
 - Athenz decorator analysis follows same-file builder mutation statements and Kotlin `apply` scopes, and uses reassigned Java/Kotlin string values when labeling routes.
 - Avoid read-action threading errors when Endpoints rows provide PSI data.
 

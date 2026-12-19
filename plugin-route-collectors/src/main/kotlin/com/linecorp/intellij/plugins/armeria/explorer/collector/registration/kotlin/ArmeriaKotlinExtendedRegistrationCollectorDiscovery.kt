@@ -2,6 +2,7 @@ package com.linecorp.intellij.plugins.armeria.explorer.collector.registration.ko
 
 import com.intellij.openapi.module.ModuleUtilCore
 import com.intellij.psi.JavaPsiFacade
+import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiVariable
 import com.intellij.psi.search.GlobalSearchScope
@@ -63,40 +64,47 @@ internal object ArmeriaKotlinExtendedRegistrationCollectorDiscovery {
     private fun extractRegistration(
         expression: KtExpression?,
         hops: Int = 0,
+        visited: MutableSet<PsiElement> = mutableSetOf(),
     ): DiscoveryRegistration? {
-        if (expression == null || hops > MAX_INITIALIZER_HOPS) {
+        if (expression == null || hops > MAX_INITIALIZER_HOPS || !visited.add(expression)) {
             return null
         }
         return when (expression) {
             is KtNameReferenceExpression -> {
-                val initializer = propertyInitializer(expression) ?: return null
-                extractRegistration(initializer, hops + 1)
+                val initializer = propertyInitializer(expression, visited) ?: return null
+                extractRegistration(initializer, hops + 1, visited)
             }
 
             is KtQualifiedExpression -> {
-                registrationFromCallChain(expression, hops)
-                    ?: propertyInitializer(expression)?.let { extractRegistration(it, hops + 1) }
+                registrationFromCallChain(expression, hops, visited)
+                    ?: propertyInitializer(expression, visited)?.let { extractRegistration(it, hops + 1, visited) }
             }
 
             is KtCallExpression -> {
-                registrationFromCallChain(expression, hops)
+                registrationFromCallChain(expression, hops, visited)
             }
 
             else -> {
                 ArmeriaKotlinExpressionSupport.unwrapKotlinExpression(expression)?.let {
-                    if (it === expression) null else extractRegistration(it, hops + 1)
+                    if (it === expression) null else extractRegistration(it, hops + 1, visited)
                 }
             }
         }
     }
 
-    private fun propertyInitializer(expression: KtExpression): KtExpression? {
+    private fun propertyInitializer(
+        expression: KtExpression,
+        visited: MutableSet<PsiElement>,
+    ): KtExpression? {
         val referenceExpression =
             when (expression) {
                 is KtQualifiedExpression -> expression.selectorExpression
                 else -> expression
             } ?: return null
-        val resolved = referenceExpression.references.firstOrNull()?.resolve()
+        val resolved = referenceExpression.references.firstOrNull()?.resolve() ?: return null
+        if (!visited.add(resolved)) {
+            return null
+        }
         return when (resolved) {
             is KtProperty -> resolved.initializer
             is PsiVariable -> resolved.initializer as? KtExpression
@@ -112,6 +120,7 @@ internal object ArmeriaKotlinExtendedRegistrationCollectorDiscovery {
     private fun registrationFromCallChain(
         expression: KtExpression,
         hops: Int,
+        visited: MutableSet<PsiElement>,
     ): DiscoveryRegistration? {
         val chain = callChain(expression)
         for ((index, pair) in chain.withIndex()) {
@@ -127,8 +136,8 @@ internal object ArmeriaKotlinExtendedRegistrationCollectorDiscovery {
         }
         // `lb.build()` where `lb` holds a builder chain — hop into the variable's initializer.
         val innermostReceiver = chain.lastOrNull()?.second as? KtNameReferenceExpression ?: return null
-        val initializer = propertyInitializer(innermostReceiver) ?: return null
-        return extractRegistration(initializer, hops + 1)
+        val initializer = propertyInitializer(innermostReceiver, visited) ?: return null
+        return extractRegistration(initializer, hops + 1, visited)
     }
 
     private fun callChain(expression: KtExpression): List<Pair<KtCallExpression, KtExpression?>> {
@@ -254,8 +263,9 @@ internal object ArmeriaKotlinExtendedRegistrationCollectorDiscovery {
     private fun extractTextLike(
         expression: KtExpression?,
         hops: Int = 0,
+        visited: MutableSet<PsiElement> = mutableSetOf(),
     ): String? {
-        if (expression == null || hops > MAX_INITIALIZER_HOPS) {
+        if (expression == null || hops > MAX_INITIALIZER_HOPS || !visited.add(expression)) {
             return null
         }
         val unwrapped = ArmeriaKotlinExpressionSupport.unwrapKotlinExpression(expression) ?: expression
@@ -273,10 +283,14 @@ internal object ArmeriaKotlinExtendedRegistrationCollectorDiscovery {
                         ?.getArgumentExpression()
                 }
 
+                is KtNameReferenceExpression -> {
+                    propertyInitializer(unwrapped, visited)
+                }
+
                 else -> {
                     null
                 }
             } ?: return null
-        return extractTextLike(nested, hops + 1)
+        return extractTextLike(nested, hops + 1, visited)
     }
 }

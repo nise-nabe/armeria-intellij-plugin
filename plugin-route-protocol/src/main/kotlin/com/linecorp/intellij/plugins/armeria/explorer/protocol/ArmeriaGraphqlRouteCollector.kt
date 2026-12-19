@@ -57,13 +57,22 @@ object ArmeriaGraphqlRouteCollector {
     }
 
     internal fun parseOperations(schemaText: String): List<GraphqlOperation> {
-        val normalized = ArmeriaIdlRouteSupport.stripComments(schemaText)
+        val normalized = stripGraphqlComments(schemaText)
         val operations = mutableListOf<GraphqlOperation>()
-        for (match in TYPE_HEADER_PATTERN.findAll(normalized)) {
+        var searchFrom = 0
+        while (searchFrom < normalized.length) {
+            val match = TYPE_HEADER_PATTERN.find(normalized, searchFrom) ?: break
+            if (isInsideGraphqlString(normalized, match.range.first)) {
+                searchFrom = match.range.first + 1
+                continue
+            }
             val operationType = match.groupValues[1]
             val openBraceIndex = normalized.indexOf('{', match.range.first)
-            val body = ArmeriaIdlRouteSupport.extractBracedBody(normalized, openBraceIndex) ?: continue
-            operations += parseFields(operationType, body)
+            val body = extractGraphqlBracedBody(normalized, openBraceIndex)
+            if (body != null) {
+                operations += parseFields(operationType, body)
+            }
+            searchFrom = match.range.last + 1
         }
         return operations
     }
@@ -73,47 +82,163 @@ object ArmeriaGraphqlRouteCollector {
         body: String,
     ): List<GraphqlOperation> {
         val fields = mutableListOf<GraphqlOperation>()
-        val lines = body.lineSequence().toList()
         var index = 0
-        while (index < lines.size) {
-            var line = lines[index].trim()
-            if (line.isEmpty()) {
-                index++
-                continue
-            }
-            var parenthesisDepth = parenthesisDelta(line)
-            index++
-            while (parenthesisDepth > 0 && index < lines.size) {
-                line += " " + lines[index].trim()
-                parenthesisDepth += parenthesisDelta(lines[index])
-                index++
-            }
-            val fieldMatch = FIELD_LINE_PATTERN.find(line.trim())
-            if (fieldMatch != null) {
-                fields += GraphqlOperation(operationType, fieldMatch.groupValues[1])
+        var parenthesisDepth = 0
+        while (index < body.length) {
+            val character = body[index]
+            when {
+                character == '"' -> {
+                    index = skipGraphqlString(body, index)
+                }
+
+                character == '(' -> {
+                    parenthesisDepth++
+                    index++
+                }
+
+                character == ')' -> {
+                    if (parenthesisDepth > 0) {
+                        parenthesisDepth--
+                    }
+                    index++
+                }
+
+                parenthesisDepth == 0 && isFieldNameStart(character) -> {
+                    val match = FIELD_PATTERN.find(body, index)
+                    if (match != null && match.range.first == index) {
+                        fields += GraphqlOperation(operationType, match.groupValues[1])
+                        index = match.range.last + 1
+                    } else {
+                        index++
+                    }
+                }
+
+                else -> {
+                    index++
+                }
             }
         }
         return fields
     }
 
-    private fun parenthesisDelta(line: String): Int {
-        var delta = 0
-        for (character in line) {
-            when (character) {
-                '(' -> {
-                    delta++
+    private fun extractGraphqlBracedBody(
+        text: String,
+        openBraceIndex: Int,
+    ): String? {
+        if (openBraceIndex !in text.indices || text[openBraceIndex] != '{') {
+            return null
+        }
+        var depth = 0
+        val start = openBraceIndex + 1
+        var index = openBraceIndex
+        while (index < text.length) {
+            when (text[index]) {
+                '"' -> {
+                    index = skipGraphqlString(text, index)
+                    continue
                 }
 
-                ')' -> {
-                    if (delta > 0) {
-                        delta--
+                '{' -> {
+                    depth++
+                }
+
+                '}' -> {
+                    depth--
+                    if (depth == 0) {
+                        return text.substring(start, index)
                     }
                 }
             }
+            index++
         }
-        return delta
+        return null
     }
 
-    private val FIELD_LINE_PATTERN = Regex("""^(\w+)\s*(?:\([^)]*\))?\s*:""")
+    private fun stripGraphqlComments(text: String): String {
+        val stripped = StringBuilder(text.length)
+        var index = 0
+        while (index < text.length) {
+            when {
+                text[index] == '"' -> {
+                    val end = skipGraphqlString(text, index)
+                    stripped.append(text, index, end)
+                    index = end
+                }
+
+                text[index] == '#' -> {
+                    while (index < text.length && text[index] != '\n') {
+                        index++
+                    }
+                }
+
+                else -> {
+                    stripped.append(text[index])
+                    index++
+                }
+            }
+        }
+        return stripped.toString()
+    }
+
+    private fun isInsideGraphqlString(
+        text: String,
+        offset: Int,
+    ): Boolean {
+        var index = 0
+        while (index < offset) {
+            if (text[index] == '"') {
+                val end = skipGraphqlString(text, index)
+                if (offset < end) {
+                    return true
+                }
+                index = end
+            } else {
+                index++
+            }
+        }
+        return false
+    }
+
+    private fun skipGraphqlString(
+        text: String,
+        start: Int,
+    ): Int {
+        if (text.startsWith("\"\"\"", start)) {
+            var index = start + 3
+            while (index < text.length) {
+                // GraphQL block strings escape a triple quote as \""".
+                if (text.startsWith("\\\"\"\"", index)) {
+                    index += 4
+                    continue
+                }
+                if (text.startsWith("\"\"\"", index)) {
+                    return index + 3
+                }
+                index++
+            }
+            return text.length
+        }
+        var index = start + 1
+        while (index < text.length) {
+            when (text[index]) {
+                '\\' -> {
+                    index += 2
+                }
+
+                '"' -> {
+                    return index + 1
+                }
+
+                else -> {
+                    index++
+                }
+            }
+        }
+        return text.length
+    }
+
+    private fun isFieldNameStart(character: Char): Boolean = character == '_' || character.isLetter()
+
+    private val FIELD_PATTERN = Regex("""(\w+)\s*(?:\((?:[^()]|\([^()]*\))*\))?\s*:""")
     private val GRAPHQL_EXTENSIONS = listOf("graphql", "graphqls")
 }

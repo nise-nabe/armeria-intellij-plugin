@@ -62,13 +62,25 @@ object ArmeriaKotlinExpressionSupport {
         arguments: List<KtValueArgument>,
         parameterName: String,
         positionalIndex: Int,
+    ): KtExpression? = findArgumentExpression(arguments, listOf(parameterName), positionalIndex)
+
+    fun findArgumentExpression(
+        arguments: List<KtValueArgument>,
+        parameterNames: Collection<String>,
+        positionalIndex: Int,
     ): KtExpression? {
-        arguments
-            .firstOrNull { argument ->
-                argument.getArgumentName()?.asName?.identifier == parameterName
-            }?.getArgumentExpression()
-            ?.let { return it }
-        return arguments.getOrNull(positionalIndex)?.getArgumentExpression()
+        for (parameterName in parameterNames) {
+            arguments
+                .firstOrNull { argument ->
+                    argument.getArgumentName()?.asName?.identifier == parameterName
+                }?.getArgumentExpression()
+                ?.let { return it }
+        }
+        // Named arguments occupy source slots without filling positional indexes.
+        return arguments
+            .filter { argument -> argument.getArgumentName() == null }
+            .getOrNull(positionalIndex)
+            ?.getArgumentExpression()
     }
 
     /**

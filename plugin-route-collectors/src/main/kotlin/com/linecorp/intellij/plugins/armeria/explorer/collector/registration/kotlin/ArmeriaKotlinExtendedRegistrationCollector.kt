@@ -62,7 +62,12 @@ object ArmeriaKotlinExtendedRegistrationCollector {
         if (!seenRegistrations.add(key)) {
             return
         }
-        val pathArg = call.valueArguments.firstOrNull()?.getArgumentExpression()
+        val pathArg =
+            ArmeriaKotlinExpressionSupport.findArgumentExpression(
+                call.valueArguments,
+                pathParameterNames(methodName),
+                0,
+            )
         when (ServiceRegistrationMethod.fromMethodName(methodName)) {
             ServiceRegistrationMethod.FILE_SERVICE -> {
                 if (pathArg != null && ArmeriaKotlinExpressionSupport.extractKotlinStringConstant(pathArg) == null) {
@@ -73,9 +78,8 @@ object ArmeriaKotlinExtendedRegistrationCollector {
                 val rawPath = ArmeriaKotlinExpressionSupport.extractKotlinStringConstant(pathArg) ?: "/"
                 val (pathType, normalizedPath) = ArmeriaRouteSupport.parsePathType(rawPath)
                 val target =
-                    call.valueArguments
-                        .getOrNull(1)
-                        ?.getArgumentExpression()
+                    ArmeriaKotlinExpressionSupport
+                        .findArgumentExpression(call.valueArguments, "root", 1)
                         ?.text
                         ?: message("route.explorer.target.fileService")
                 routes +=
@@ -127,7 +131,8 @@ object ArmeriaKotlinExtendedRegistrationCollector {
             ServiceRegistrationMethod.DECORATOR_UNDER -> {
                 val rawPath = ArmeriaKotlinExpressionSupport.extractKotlinStringConstant(pathArg) ?: return
                 val (pathType, normalizedPath) = ArmeriaRouteSupport.parsePathType(rawPath)
-                val decoratorArg = call.valueArguments.getOrNull(1)?.getArgumentExpression()
+                val decoratorArg =
+                    ArmeriaKotlinExpressionSupport.findArgumentExpression(call.valueArguments, "decorator", 1)
                 val decoratorLabel =
                     decoratorArg?.text?.let(ArmeriaDecoratorSupport::labelDecorator)
                         ?: message("route.explorer.target.decoratorUnder")
@@ -150,4 +155,11 @@ object ArmeriaKotlinExtendedRegistrationCollector {
             }
         }
     }
+
+    private fun pathParameterNames(methodName: String): List<String> =
+        when (ServiceRegistrationMethod.fromMethodName(methodName)) {
+            ServiceRegistrationMethod.DECORATOR_UNDER -> listOf("path", "prefix")
+            ServiceRegistrationMethod.FILE_SERVICE -> listOf("path", "pathPrefix")
+            else -> listOf("path")
+        }
 }

@@ -2,6 +2,7 @@ package com.linecorp.intellij.plugins.armeria.marker
 
 import com.intellij.codeInsight.daemon.LineMarkerInfo
 import com.intellij.openapi.editor.markup.GutterIconRenderer
+import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.PsiElement
 import com.linecorp.intellij.plugins.armeria.ArmeriaIcons
 import com.linecorp.intellij.plugins.armeria.explorer.model.ServiceRegistrationMethod
@@ -9,6 +10,8 @@ import com.linecorp.intellij.plugins.armeria.message
 
 internal object ArmeriaRouteLineMarkerSupport {
     val SERVICE_REGISTRATION_METHODS = ServiceRegistrationMethod.CORE_METHOD_NAMES
+
+    fun escapeTooltip(value: String): String = StringUtil.escapeXmlEntities(value)
 
     fun createMarker(
         element: PsiElement,

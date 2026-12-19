@@ -12,6 +12,7 @@ import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
+import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtTypeAlias
@@ -29,6 +30,9 @@ object ArmeriaKotlinBuilderCallHeuristics {
     fun looksLikeKotlinBuilderCall(call: KtCallExpression): Boolean {
         if (resolvesKotlinCallToArmeriaServerBuilder(call)) {
             return true
+        }
+        if (resolveKotlinRegistrationMethodClass(call) != null) {
+            return false
         }
         val dotQualified =
             when (val callee = call.calleeExpression) {
@@ -75,10 +79,7 @@ object ArmeriaKotlinBuilderCallHeuristics {
         val dotQualified = call.parent as? KtDotQualifiedExpression
         if (dotQualified != null) {
             for (reference in dotQualified.references) {
-                val resolved = reference.resolve()
-                if (resolved is PsiMethod) {
-                    return resolved.containingClass?.qualifiedName
-                }
+                containingClassName(reference.resolve())?.let { return it }
             }
         }
         val callee = call.calleeExpression ?: return null
@@ -89,9 +90,25 @@ object ArmeriaKotlinBuilderCallHeuristics {
                 else -> emptyList()
             }
         return references.firstNotNullOfOrNull { reference ->
-            (reference.resolve() as? PsiMethod)?.containingClass?.qualifiedName
+            containingClassName(reference.resolve())
         }
     }
+
+    private fun containingClassName(resolved: PsiElement?): String? =
+        when (resolved) {
+            is PsiMethod -> {
+                resolved.containingClass?.qualifiedName
+            }
+
+            is KtNamedFunction -> {
+                val owner = resolved.getParentOfType<KtClassOrObject>(strict = true) ?: return null
+                (owner.parent as? KtClassOrObject)?.fqName?.asString() ?: owner.fqName?.asString()
+            }
+
+            else -> {
+                null
+            }
+        }
 
     private fun resolvesKotlinCallToArmeriaServerBuilder(call: KtCallExpression): Boolean {
         ArmeriaRouteCollectionMetrics.current()?.resolveCount?.incrementAndGet()
@@ -114,8 +131,7 @@ object ArmeriaKotlinBuilderCallHeuristics {
     }
 
     private fun isArmeriaServerBuilderMethod(resolved: PsiElement?): Boolean =
-        resolved is PsiMethod &&
-            resolved.containingClass?.qualifiedName?.startsWith(ArmeriaRouteSupport.ARMERIA_SERVER_PACKAGE_PREFIX) == true
+        containingClassName(resolved)?.startsWith(ArmeriaRouteSupport.ARMERIA_SERVER_PACKAGE_PREFIX) == true
 
     private fun isKotlinServerBuilderReceiver(receiver: KtExpression): Boolean {
         val receiverExpression = unwrapKotlinReceiverExpression(receiver)

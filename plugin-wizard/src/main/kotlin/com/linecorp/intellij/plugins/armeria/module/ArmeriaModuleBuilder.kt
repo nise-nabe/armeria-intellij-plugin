@@ -129,7 +129,7 @@ class ArmeriaModuleBuilder : StarterModuleBuilder() {
             listOf(
                 Starter(
                     "server",
-                    "Server",
+                    message("module.starter.server.title"),
                     getDependencyConfig("/starters/armeria.pom"),
                     listOf(
                         ArmeriaBrave,
@@ -177,7 +177,7 @@ class ArmeriaModuleBuilder : StarterModuleBuilder() {
                 ),
                 Starter(
                     "client",
-                    "Client",
+                    message("module.starter.client.title"),
                     getDependencyConfig("/starters/armeria.pom"),
                     listOf(
                         ArmeriaGrpc,

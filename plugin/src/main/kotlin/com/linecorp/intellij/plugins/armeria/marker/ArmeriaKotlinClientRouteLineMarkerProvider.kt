@@ -11,7 +11,9 @@ import com.intellij.psi.util.PsiTreeUtil
 import com.linecorp.intellij.plugins.armeria.ArmeriaIcons
 import com.linecorp.intellij.plugins.armeria.client.ArmeriaClientRouteLinkSupport
 import com.linecorp.intellij.plugins.armeria.client.ArmeriaClientRouteNavigation
+import com.linecorp.intellij.plugins.armeria.client.ArmeriaClientSupport
 import com.linecorp.intellij.plugins.armeria.client.ArmeriaKotlinClientCollector
+import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaKotlinExpressionSupport
 import com.linecorp.intellij.plugins.armeria.message
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
@@ -37,6 +39,11 @@ internal class ArmeriaKotlinClientRouteLineMarkerProvider : LineMarkerProvider {
         val call = PsiTreeUtil.getParentOfType(element, KtCallExpression::class.java, false) ?: return null
         val referenceNameElement = kotlinCallReferenceNameElement(call) ?: return null
         if (element != referenceNameElement && element.parent != referenceNameElement) {
+            return null
+        }
+        val methodName = ArmeriaKotlinExpressionSupport.resolveCallName(call) ?: return null
+        val resolvedClass = ArmeriaKotlinClientCollector.clientOwnerClassNameForMarker(call)
+        if (!ArmeriaClientSupport.isClientLineMarkerMethod(methodName, resolvedClass)) {
             return null
         }
         if (ArmeriaKotlinClientCollector.protocolForCall(call) == null) {

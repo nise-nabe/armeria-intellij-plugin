@@ -92,12 +92,19 @@ class ArmeriaClientDecoratorOrderKotlinInspection : LocalInspectionTool() {
                 ?.references
                 ?.toList()
                 .orEmpty()
+        var resolvedOwner = false
         for (reference in references) {
             val resolved = reference.resolve()
             val containingClass = (resolved as? PsiMethod)?.containingClass?.qualifiedName
-            if (containingClass?.startsWith(ArmeriaClientSupport.ARMERIA_CLIENT_PACKAGE_PREFIX) == true) {
-                return true
+            if (containingClass != null) {
+                resolvedOwner = true
+                if (containingClass.startsWith(ArmeriaClientSupport.ARMERIA_CLIENT_PACKAGE_PREFIX)) {
+                    return true
+                }
             }
+        }
+        if (resolvedOwner) {
+            return false
         }
         val receiverText = chainReceiver(call)?.text ?: return false
         return ArmeriaClientSupport.looksLikeClientBuilderReceiverText(receiverText)

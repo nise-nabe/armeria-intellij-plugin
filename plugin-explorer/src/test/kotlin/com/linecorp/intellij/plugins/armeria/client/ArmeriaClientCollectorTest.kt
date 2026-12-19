@@ -55,6 +55,128 @@ class ArmeriaClientCollectorTest : ArmeriaClientFixtureTestBase() {
         assertEquals("https://api.example.com", endpoints.single().uri)
     }
 
+    fun testCollectWebClientOfLocalVariableInitializer() {
+        myFixture.configureByText(
+            "Main.java",
+            """
+            package example;
+
+            import com.linecorp.armeria.client.WebClient;
+
+            public class Main {
+                public static void main(String[] args) {
+                    String uri = "https://api.example.com";
+                    WebClient.of(uri);
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val endpoints = ArmeriaClientCollector.collect(project)
+
+        assertEquals(1, endpoints.size)
+        assertEquals("https://api.example.com", endpoints.single().uri)
+    }
+
+    fun testCollectWebClientOfReassignedLocalUsesLatestUri() {
+        myFixture.configureByText(
+            "Main.java",
+            """
+            package example;
+
+            import com.linecorp.armeria.client.WebClient;
+
+            public class Main {
+                public static void main(String[] args) {
+                    String uri = "https://old.example.com";
+                    uri = "https://api.example.com";
+                    WebClient.of(uri);
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val endpoints = ArmeriaClientCollector.collect(project)
+
+        assertEquals(1, endpoints.size)
+        assertEquals("https://api.example.com", endpoints.single().uri)
+    }
+
+    fun testCollectWebClientOfIgnoresFieldAssignmentFromUnrelatedMethod() {
+        myFixture.configureByText(
+            "Main.java",
+            """
+            package example;
+
+            import com.linecorp.armeria.client.WebClient;
+
+            public class Main {
+                private static String uri = "https://api.example.com";
+
+                private static void unused() {
+                    uri = "https://other.example.com";
+                }
+
+                public static void main(String[] args) {
+                    WebClient.of(uri);
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val endpoints = ArmeriaClientCollector.collect(project)
+
+        assertEquals(1, endpoints.size)
+        assertEquals("https://api.example.com", endpoints.single().uri)
+    }
+
+    fun testCollectWebClientOfCompoundAssignmentDoesNotUseRightHandSide() {
+        myFixture.configureByText(
+            "Main.java",
+            """
+            package example;
+
+            import com.linecorp.armeria.client.WebClient;
+
+            public class Main {
+                public static void main(String[] args) {
+                    String uri = "https://api.example.com";
+                    uri += "/v1";
+                    WebClient.of(uri);
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val endpoints = ArmeriaClientCollector.collect(project)
+
+        assertEquals(1, endpoints.size)
+        assertEquals("uri", endpoints.single().uri)
+    }
+
+    fun testCollectWebClientOfReassignedParameterUsesLatestUri() {
+        myFixture.configureByText(
+            "Main.java",
+            """
+            package example;
+
+            import com.linecorp.armeria.client.WebClient;
+
+            public class Main {
+                public static void start(String uri) {
+                    uri = "https://api.example.com";
+                    WebClient.of(uri);
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val endpoints = ArmeriaClientCollector.collect(project)
+
+        assertEquals(1, endpoints.size)
+        assertEquals("https://api.example.com", endpoints.single().uri)
+    }
+
     fun testCollectGrpcClientsNewClient() {
         myFixture.configureByText(
             "Main.java",

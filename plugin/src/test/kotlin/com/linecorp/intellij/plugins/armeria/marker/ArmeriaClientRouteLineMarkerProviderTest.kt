@@ -328,6 +328,37 @@ class ArmeriaClientRouteLineMarkerProviderTest : ArmeriaClientFixtureTestBase() 
         assertNull(kotlinProvider.getLineMarkerInfo(leaf))
     }
 
+    fun testKotlinUnresolvedGetCallHasNoRouteMarker() {
+        myFixture.addFileToProject(
+            "src/Service.kt",
+            """
+            package example
+
+            import com.linecorp.armeria.server.annotation.Get
+
+            class Service {
+                @Get("/hello")
+                fun hello(): String = "hello"
+            }
+            """.trimIndent(),
+        )
+        myFixture.configureByText(
+            "Client.kt",
+            """
+            package example
+
+            fun main() {
+                WebClient.get("/hello")
+            }
+            """.trimIndent(),
+        )
+
+        val call = PsiTreeUtil.findChildOfType(myFixture.file, KtCallExpression::class.java)!!
+        val name = kotlinCallName(call)
+        val leaf = name.firstChild ?: name
+        assertNull(kotlinProvider.getLineMarkerInfo(leaf))
+    }
+
     private fun kotlinCallName(call: KtCallExpression): com.intellij.psi.PsiElement {
         val callee = call.calleeExpression
         return when (callee) {

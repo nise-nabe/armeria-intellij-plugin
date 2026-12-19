@@ -352,7 +352,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:118787b07642ed59650349a9d3e6054cb5ed2ee84094c3b11918f7a6648c19dc
+  content_hash: sha256:ec487c5408e16afc9fcba7354233c9117e45ea3885193966975a92c5975eb15d
 - kind: project-relative
   target: copilot
   value: .agents/skills/github-release
@@ -1119,7 +1119,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:7e720a0171d86b1a8538f425a12e4c39e5bfeff19eda8de859ea9f95686ac3fd
+  content_hash: sha256:f9e279ff4dbd174b411f4ad58c29ccb4ccb7ecc8585be3ea06d4a5bd2cd68b59
 - kind: project-relative
   target: copilot
   value: .agents/skills/workflow-router
@@ -1194,7 +1194,7 @@ local_deployed_files:
 local_deployed_file_hashes:
   .agents/skills/armeria-documentation-research/SKILL.md: sha256:1d9ed9f38d335516394b665babc79ab886db8110972799d47fb3f0ef09a6a827
   .agents/skills/armeria-route-psi-analysis/SKILL.md: sha256:2712b11ed6944ed555c19dcf3cccfb2b0ba39b3d84b4ecc9b8416e263b711fbe
-  .agents/skills/copilot-review-preflight/SKILL.md: sha256:118787b07642ed59650349a9d3e6054cb5ed2ee84094c3b11918f7a6648c19dc
+  .agents/skills/copilot-review-preflight/SKILL.md: sha256:ec487c5408e16afc9fcba7354233c9117e45ea3885193966975a92c5975eb15d
   .agents/skills/intellij-armeria-plugin/SKILL.md: sha256:3a8451c4162a5866f24e495f09f0cd84878366a8836ef0df940f8d5df7551934
   .agents/skills/plugin-release/SKILL.md: sha256:94620a5daeecddeb530a9c855f2b5d9fa9e91d5f42539ecc35b7c78cad44a456
-  .agents/skills/thermo-nuclear-review/SKILL.md: sha256:7e720a0171d86b1a8538f425a12e4c39e5bfeff19eda8de859ea9f95686ac3fd
+  .agents/skills/thermo-nuclear-review/SKILL.md: sha256:f9e279ff4dbd174b411f4ad58c29ccb4ccb7ecc8585be3ea06d4a5bd2cd68b59

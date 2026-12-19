@@ -7,13 +7,17 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.JavaPsiFacade
 import com.intellij.psi.JavaRecursiveElementWalkingVisitor
+import com.intellij.psi.JavaTokenType
+import com.intellij.psi.PsiAssignmentExpression
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiExpression
 import com.intellij.psi.PsiExpressionList
 import com.intellij.psi.PsiJavaFile
 import com.intellij.psi.PsiLiteralExpression
+import com.intellij.psi.PsiLocalVariable
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiMethodCallExpression
+import com.intellij.psi.PsiParameter
 import com.intellij.psi.PsiReferenceExpression
 import com.intellij.psi.PsiVariable
 import com.intellij.psi.search.GlobalSearchScope
@@ -385,28 +389,20 @@ object ArmeriaClientCollector {
     }
 
     /**
-     * Client URI label for `WebClient.of(...)`-style arguments. Falls back to the raw
-     * expression text so dynamically computed URIs still appear in the Clients explorer.
+     * Client URI label for `WebClient.of(...)`-style arguments. Follows local-variable
+     * initializers like invocation collection, then falls back to the raw expression
+     * text so dynamically computed URIs still appear in the Clients explorer.
      */
-    fun extractString(expression: PsiExpression?): String? =
-        when (expression) {
-            null -> {
-                null
-            }
-
-            is PsiLiteralExpression -> {
-                expression.value as? String
-            }
-
-            else -> {
-                val constantValue =
-                    JavaPsiFacade
-                        .getInstance(expression.project)
-                        .constantEvaluationHelper
-                        .computeConstantExpression(expression) as? String
-                constantValue ?: expression.text.takeIf { StringUtil.isNotEmpty(it) }
-            }
+    fun extractString(expression: PsiExpression?): String? {
+        if (expression == null) {
+            return null
         }
+        extractResolvedString(expression)?.let { return it }
+        if (expression is PsiLiteralExpression) {
+            return expression.value as? String
+        }
+        return expression.text.takeIf { StringUtil.isNotEmpty(it) }
+    }
 
     fun extractResolvedString(expression: PsiExpression?): String? = extractResolvedString(expression, mutableSetOf())
 
@@ -427,8 +423,20 @@ object ArmeriaClientCollector {
                 if (resolved != null && !visited.add(resolved)) {
                     return null
                 }
+                val assignment =
+                    resolved
+                        ?.takeIf { it is PsiLocalVariable || it is PsiParameter }
+                        ?.let { latestAssignmentBefore(it, expression.textRange.startOffset) }
                 (resolved?.computeConstantValue() as? String)
-                    ?: extractResolvedString(resolved?.initializer, visited)
+                    ?: if (assignment != null) {
+                        if (assignment.operationTokenType == JavaTokenType.EQ) {
+                            extractResolvedString(assignment.rExpression, visited)
+                        } else {
+                            null
+                        }
+                    } else {
+                        extractResolvedString(resolved?.initializer, visited)
+                    }
                     ?: constantString(expression)
             }
 
@@ -436,6 +444,30 @@ object ArmeriaClientCollector {
                 constantString(expression)
             }
         }
+    }
+
+    private fun latestAssignmentBefore(
+        variable: PsiVariable,
+        useOffset: Int,
+    ): PsiAssignmentExpression? {
+        var latest: PsiAssignmentExpression? = null
+        variable.containingFile?.accept(
+            object : JavaRecursiveElementWalkingVisitor() {
+                override fun visitAssignmentExpression(assignment: PsiAssignmentExpression) {
+                    val reference = assignment.lExpression as? PsiReferenceExpression
+                    val assigned = reference?.resolve() as? PsiVariable
+                    if (assigned != null &&
+                        (assigned == variable || assigned.isEquivalentTo(variable)) &&
+                        assignment.textRange.endOffset <= useOffset &&
+                        (latest == null || assignment.textRange.endOffset > latest!!.textRange.endOffset)
+                    ) {
+                        latest = assignment
+                    }
+                    super.visitAssignmentExpression(assignment)
+                }
+            },
+        )
+        return latest
     }
 
     private fun constantString(expression: PsiExpression): String? =

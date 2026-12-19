@@ -62,7 +62,11 @@ internal object ArmeriaKotlinRouteValueExtractor {
         }
         val routeArgument =
             ArmeriaKotlinExpressionSupport.findArgumentExpression(owner.valueArguments, "route", -1)
-                ?: ArmeriaKotlinExpressionSupport.findArgumentExpression(owner.valueArguments, "path", 0)
+                ?: ArmeriaKotlinExpressionSupport.findArgumentExpression(
+                    owner.valueArguments,
+                    listOf("path", "pathPattern"),
+                    0,
+                )
                 ?: return false
         return routeArgument == buildCall || PsiTreeUtil.isAncestor(routeArgument, buildCall, false)
     }

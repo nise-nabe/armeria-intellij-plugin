@@ -79,4 +79,28 @@ class ArmeriaKotlinExtendedRegistrationCollectorIgnoreTest : ArmeriaFixtureTestB
         val routes = ArmeriaRouteCollector.collect(project)
         assertTrue(routes.none { it.routeMatch == RouteMatch.ROUTE_FLUENT })
     }
+
+    fun testIgnoreKotlinDefinedUnrelatedServerBuilderService() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            class Server {
+                companion object {
+                    fun builder(): Server = Server()
+                }
+
+                fun service(path: String, handler: Any): Server = this
+            }
+
+            fun main() {
+                Server.builder().service("/unrelated", Any())
+            }
+            """.trimIndent(),
+        )
+
+        val routes = ArmeriaRouteCollector.collect(project)
+        assertTrue(routes.none { it.path == "/unrelated" })
+    }
 }

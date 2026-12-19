@@ -18,19 +18,42 @@ internal object ArmeriaKotlinRegistrationChainSupport {
 
     fun resolveCallName(call: KtCallExpression): String? = ArmeriaKotlinExpressionSupport.resolveCallName(call)
 
-    fun toChainStep(call: KtCallExpression): RegistrationChainStep =
-        RegistrationChainStep(
-            methodName = resolveCallName(call).orEmpty(),
-            firstStringArg =
-                ArmeriaKotlinExpressionSupport.extractKotlinStringConstant(
-                    call.valueArguments.firstOrNull()?.getArgumentExpression(),
-                ),
-            rawMethodArgs = call.valueArguments.mapNotNull { it.getArgumentExpression()?.text },
-            secondStringArg =
-                ArmeriaKotlinExpressionSupport.extractKotlinStringConstant(
-                    call.valueArguments.getOrNull(1)?.getArgumentExpression(),
-                ),
+    fun toChainStep(call: KtCallExpression): RegistrationChainStep {
+        val methodName = resolveCallName(call).orEmpty()
+        val arguments = call.valueArguments
+        val firstArg =
+            when (methodName) {
+                "path" -> {
+                    if (arguments.size >= 2 || arguments.any { it.getArgumentName()?.asName?.identifier == "prefix" }) {
+                        ArmeriaKotlinExpressionSupport.findArgumentExpression(arguments, "prefix", 0)
+                    } else {
+                        ArmeriaKotlinExpressionSupport.findArgumentExpression(arguments, "pathPattern", 0)
+                    }
+                }
+
+                "pathPrefix" -> {
+                    ArmeriaKotlinExpressionSupport.findArgumentExpression(arguments, listOf("pathPrefix", "prefix"), 0)
+                }
+
+                else -> {
+                    arguments.firstOrNull { it.getArgumentName() == null }?.getArgumentExpression()
+                        ?: arguments.firstOrNull()?.getArgumentExpression()
+                }
+            }
+        val secondArg =
+            if (methodName == "path") {
+                ArmeriaKotlinExpressionSupport.findArgumentExpression(arguments, "pathPattern", 1)
+            } else {
+                arguments.filter { it.getArgumentName() == null }.getOrNull(1)?.getArgumentExpression()
+                    ?: arguments.getOrNull(1)?.getArgumentExpression()
+            }
+        return RegistrationChainStep(
+            methodName = methodName,
+            firstStringArg = ArmeriaKotlinExpressionSupport.extractKotlinStringConstant(firstArg),
+            rawMethodArgs = arguments.mapNotNull { it.getArgumentExpression()?.text },
+            secondStringArg = ArmeriaKotlinExpressionSupport.extractKotlinStringConstant(secondArg),
         )
+    }
 
     fun methodCallsBetweenInStatement(
         start: KtCallExpression,

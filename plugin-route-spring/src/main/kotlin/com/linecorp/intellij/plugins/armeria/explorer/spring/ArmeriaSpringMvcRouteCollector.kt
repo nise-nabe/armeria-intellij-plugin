@@ -100,6 +100,10 @@ internal object ArmeriaSpringMvcRouteCollector {
     ) {
         val hierarchy = typesInHierarchy(controller)
         val classPrefixes = resolveClassRequestMappingPrefixes(hierarchy)
+        if (classPrefixes.isEmpty()) {
+            // An unresolvable class-level mapping must not collapse to "/".
+            return
+        }
         // One most-specific method per visible signature; unannotated overrides resolve via supers.
         for (signature in controller.visibleSignatures) {
             val method = signature.method
@@ -178,7 +182,7 @@ internal object ArmeriaSpringMvcRouteCollector {
         routes: MutableList<SpringMvcRoute>,
     ) {
         val httpMethods = resolveHttpMethods(mappingAnnotation, defaultMethod)
-        val paths = ArmeriaRouteSupport.extractPaths(mappingAnnotation).ifEmpty { listOf("") }
+        val paths = mappingPathsOrNull(mappingAnnotation) ?: return
         // Attribute the route to the stereotype-annotated controller, even when the mapping
         // lives on a base class or interface.
         val target = buildMethodTarget(controller, method)
@@ -215,13 +219,32 @@ internal object ArmeriaSpringMvcRouteCollector {
             if (requestMappings.isEmpty()) {
                 continue
             }
-            val prefixes =
-                requestMappings.flatMap { mapping ->
-                    ArmeriaRouteSupport.extractPaths(mapping).ifEmpty { listOf("") }
-                }
+            val prefixes = mutableListOf<String>()
+            for (mapping in requestMappings) {
+                val mappingPaths = mappingPathsOrNull(mapping) ?: return emptyList()
+                prefixes += mappingPaths
+            }
             return prefixes.ifEmpty { listOf("") }
         }
         return listOf("")
+    }
+
+    /**
+     * Empty extraction means either a missing path (use the class prefix / "/") or a
+     * declared `value`/`path` that does not resolve. Unresolved arguments and Spring
+     * `${...}` placeholders return null so callers omit the route instead of inventing
+     * a prefix or showing a path Spring does not serve.
+     */
+    private fun mappingPathsOrNull(annotation: PsiAnnotation): List<String>? {
+        val paths = ArmeriaRouteSupport.extractPaths(annotation)
+        if (paths.isEmpty() && ArmeriaRouteSupport.declaresUnresolvedPathArg(annotation)) {
+            return null
+        }
+        val resolved = paths.ifEmpty { listOf("") }
+        if (resolved.any { path -> path.contains("\${") }) {
+            return null
+        }
+        return resolved
     }
 
     /**

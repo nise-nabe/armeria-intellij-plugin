@@ -1,5 +1,6 @@
 package com.linecorp.intellij.plugins.armeria.inspection
 
+import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiExpression
 import com.intellij.psi.PsiMethodCallExpression
@@ -8,6 +9,7 @@ import com.intellij.psi.PsiReferenceExpression
 import com.intellij.psi.PsiVariable
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.PsiUtil
+import com.linecorp.intellij.plugins.armeria.explorer.collector.registration.ArmeriaBuilderCallHeuristics
 import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaKnownHttpServiceClassifier
 import com.linecorp.intellij.plugins.armeria.explorer.support.ArmeriaRouteSupport
 import com.linecorp.intellij.plugins.armeria.explorer.support.KnownHttpServiceKind
@@ -35,10 +37,15 @@ internal object ArmeriaMissingDocServiceSupport {
                 }
 
                 "annotatedService" -> {
-                    annotatedOrRpc += call
+                    if (isArmeriaServerRegistration(call)) {
+                        annotatedOrRpc += call
+                    }
                 }
 
                 "service", "serviceUnder" -> {
+                    if (!isArmeriaServerRegistration(call)) {
+                        continue
+                    }
                     val implementation = serviceImplementation(call) ?: continue
                     val kind = classifyExpression(implementation)
                     if (kind == KnownHttpServiceKind.DOC_SERVICE) {
@@ -58,15 +65,25 @@ internal object ArmeriaMissingDocServiceSupport {
     private fun highlightElement(call: PsiMethodCallExpression?): PsiElement? = call?.methodExpression?.referenceNameElement ?: call
 
     private fun isServerBuilder(call: PsiMethodCallExpression): Boolean {
+        val resolvedClass = call.resolveMethod()?.containingClass?.qualifiedName
+        if (resolvedClass != null) {
+            return resolvedClass == ArmeriaRouteSupport.ARMERIA_SERVER_CLASS
+        }
         val qualifier = call.methodExpression.qualifierExpression ?: return false
         val typeName = qualifier.type?.canonicalText
         if (typeName == ArmeriaRouteSupport.ARMERIA_SERVER_CLASS) {
             return true
         }
         val reference = qualifier as? PsiReferenceExpression ?: return false
-        return reference.qualifiedName == ArmeriaRouteSupport.ARMERIA_SERVER_CLASS ||
-            reference.referenceName == "Server"
+        if (reference.qualifiedName == ArmeriaRouteSupport.ARMERIA_SERVER_CLASS) {
+            return true
+        }
+        val resolved = reference.resolve()
+        return resolved is PsiClass && resolved.qualifiedName == ArmeriaRouteSupport.ARMERIA_SERVER_CLASS
     }
+
+    private fun isArmeriaServerRegistration(call: PsiMethodCallExpression): Boolean =
+        ArmeriaBuilderCallHeuristics.looksLikeJavaBuilderCall(call)
 
     private fun serviceImplementation(call: PsiMethodCallExpression): PsiExpression? {
         val args = call.argumentList.expressions

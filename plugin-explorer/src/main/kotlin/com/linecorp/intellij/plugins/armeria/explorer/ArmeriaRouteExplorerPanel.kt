@@ -644,11 +644,11 @@ private fun methodFilterChoices(): Array<FilterChoice> =
 private fun protocolFilterChoices(): Array<FilterChoice> =
     arrayOf(
         FilterChoice(message("route.explorer.filter.allProtocols")),
-        FilterChoice("HTTP", PROTOCOL_HTTP),
-        FilterChoice("gRPC", PROTOCOL_GRPC),
-        FilterChoice("GraphQL", PROTOCOL_GRAPHQL),
-        FilterChoice("Thrift", PROTOCOL_THRIFT),
-        FilterChoice("DocService", PROTOCOL_DOC_SERVICE),
+        FilterChoice(message("route.explorer.filter.http"), PROTOCOL_HTTP),
+        FilterChoice(message("route.explorer.filter.grpc"), PROTOCOL_GRPC),
+        FilterChoice(message("route.explorer.filter.graphql"), PROTOCOL_GRAPHQL),
+        FilterChoice(message("route.explorer.filter.thrift"), PROTOCOL_THRIFT),
+        FilterChoice(message("route.explorer.filter.docservice"), PROTOCOL_DOC_SERVICE),
     )
 
 private fun sourceFilterChoices(): Array<FilterChoice> =
