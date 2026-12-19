@@ -7,6 +7,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.JavaPsiFacade
 import com.intellij.psi.JavaRecursiveElementWalkingVisitor
+import com.intellij.psi.PsiAssignmentExpression
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiExpression
 import com.intellij.psi.PsiExpressionList
@@ -419,8 +420,13 @@ object ArmeriaClientCollector {
                 if (resolved != null && !visited.add(resolved)) {
                     return null
                 }
+                val assignment = resolved?.let { latestAssignmentBefore(it, expression.textRange.startOffset) }
                 (resolved?.computeConstantValue() as? String)
-                    ?: extractResolvedString(resolved?.initializer, visited)
+                    ?: if (assignment != null) {
+                        extractResolvedString(assignment.rExpression, visited)
+                    } else {
+                        extractResolvedString(resolved?.initializer, visited)
+                    }
                     ?: constantString(expression)
             }
 
@@ -428,6 +434,30 @@ object ArmeriaClientCollector {
                 constantString(expression)
             }
         }
+    }
+
+    private fun latestAssignmentBefore(
+        variable: PsiVariable,
+        useOffset: Int,
+    ): PsiAssignmentExpression? {
+        var latest: PsiAssignmentExpression? = null
+        variable.containingFile?.accept(
+            object : JavaRecursiveElementWalkingVisitor() {
+                override fun visitAssignmentExpression(assignment: PsiAssignmentExpression) {
+                    val reference = assignment.lExpression as? PsiReferenceExpression
+                    val assigned = reference?.resolve() as? PsiVariable
+                    if (assigned != null &&
+                        (assigned == variable || assigned.isEquivalentTo(variable)) &&
+                        assignment.textRange.endOffset <= useOffset &&
+                        (latest == null || assignment.textRange.endOffset > latest!!.textRange.endOffset)
+                    ) {
+                        latest = assignment
+                    }
+                    super.visitAssignmentExpression(assignment)
+                }
+            },
+        )
+        return latest
     }
 
     private fun constantString(expression: PsiExpression): String? =

@@ -19,8 +19,8 @@ final pass before requesting review.
 - Before opening or updating a PR (especially feature/fix PRs with plugin code)
 - When Copilot review has flagged similar issues on prior PRs in the same area
 - At the start of work in a new area — pick the specialized skill below first
-- **After review comments arrive** — switch to `pr-review-response` for triage, batch fixes,
-  and resolving threads. Do **not** leave Copilot threads **Suppressed** without a code fix
+- **After review comments arrive** — triage each thread, batch fixes, and resolve
+  conversations. Do **not** leave Copilot threads **Suppressed** without a code fix
   or an explicit wontfix (PR #458 re-applied a dozen of these)
 
 ## Specialized skills (read the relevant one during implementation)
@@ -30,8 +30,8 @@ final pass before requesting review.
 | **Route task first** | matching on-demand skill under `.apm/skills/` |
 | **`/thermos` branch audit** | `thermo-nuclear-review` |
 | **Cloud Agent post-implementation verify** | `thermo-nuclear-review` (self-verification) |
-| **Addressing PR review comments** | `pr-review-response` |
-| **Issue → PR** | `issue-to-pr` |
+| **Addressing PR review comments** | triage threads on the open PR |
+| **Issue → PR** | implement the issue on a feature branch |
 | UI, run configs, tool windows, inspections, module placement | `intellij-armeria-plugin` |
 | Route/client PSI collectors, Spring YAML/properties, virtualHost | `armeria-route-psi-analysis` |
 | Gradle build/test via MCP | `gradle-tapi-mcp` |

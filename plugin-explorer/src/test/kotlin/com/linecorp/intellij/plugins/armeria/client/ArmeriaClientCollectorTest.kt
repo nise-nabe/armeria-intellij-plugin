@@ -78,6 +78,30 @@ class ArmeriaClientCollectorTest : ArmeriaClientFixtureTestBase() {
         assertEquals("https://api.example.com", endpoints.single().uri)
     }
 
+    fun testCollectWebClientOfReassignedLocalUsesLatestUri() {
+        myFixture.configureByText(
+            "Main.java",
+            """
+            package example;
+
+            import com.linecorp.armeria.client.WebClient;
+
+            public class Main {
+                public static void main(String[] args) {
+                    String uri = "https://old.example.com";
+                    uri = "https://api.example.com";
+                    WebClient.of(uri);
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val endpoints = ArmeriaClientCollector.collect(project)
+
+        assertEquals(1, endpoints.size)
+        assertEquals("https://api.example.com", endpoints.single().uri)
+    }
+
     fun testCollectGrpcClientsNewClient() {
         myFixture.configureByText(
             "Main.java",

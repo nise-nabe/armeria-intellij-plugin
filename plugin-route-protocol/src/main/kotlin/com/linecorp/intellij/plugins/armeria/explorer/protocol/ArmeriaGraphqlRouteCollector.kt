@@ -59,11 +59,20 @@ object ArmeriaGraphqlRouteCollector {
     internal fun parseOperations(schemaText: String): List<GraphqlOperation> {
         val normalized = ArmeriaIdlRouteSupport.stripComments(schemaText)
         val operations = mutableListOf<GraphqlOperation>()
-        for (match in TYPE_HEADER_PATTERN.findAll(normalized)) {
+        var searchFrom = 0
+        while (searchFrom < normalized.length) {
+            val match = TYPE_HEADER_PATTERN.find(normalized, searchFrom) ?: break
+            if (isInsideGraphqlString(normalized, match.range.first)) {
+                searchFrom = match.range.first + 1
+                continue
+            }
             val operationType = match.groupValues[1]
             val openBraceIndex = normalized.indexOf('{', match.range.first)
-            val body = ArmeriaIdlRouteSupport.extractBracedBody(normalized, openBraceIndex) ?: continue
-            operations += parseFields(operationType, body)
+            val body = extractGraphqlBracedBody(normalized, openBraceIndex)
+            if (body != null) {
+                operations += parseFields(operationType, body)
+            }
+            searchFrom = match.range.last + 1
         }
         return operations
     }
@@ -78,6 +87,10 @@ object ArmeriaGraphqlRouteCollector {
         while (index < body.length) {
             val character = body[index]
             when {
+                character == '"' -> {
+                    index = skipGraphqlString(body, index)
+                }
+
                 character == '(' -> {
                     parenthesisDepth++
                     index++
@@ -106,6 +119,85 @@ object ArmeriaGraphqlRouteCollector {
             }
         }
         return fields
+    }
+
+    private fun extractGraphqlBracedBody(
+        text: String,
+        openBraceIndex: Int,
+    ): String? {
+        if (openBraceIndex !in text.indices || text[openBraceIndex] != '{') {
+            return null
+        }
+        var depth = 0
+        val start = openBraceIndex + 1
+        var index = openBraceIndex
+        while (index < text.length) {
+            when (text[index]) {
+                '"' -> {
+                    index = skipGraphqlString(text, index)
+                    continue
+                }
+
+                '{' -> {
+                    depth++
+                }
+
+                '}' -> {
+                    depth--
+                    if (depth == 0) {
+                        return text.substring(start, index)
+                    }
+                }
+            }
+            index++
+        }
+        return null
+    }
+
+    private fun isInsideGraphqlString(
+        text: String,
+        offset: Int,
+    ): Boolean {
+        var index = 0
+        while (index < offset) {
+            if (text[index] == '"') {
+                val end = skipGraphqlString(text, index)
+                if (offset < end) {
+                    return true
+                }
+                index = end
+            } else {
+                index++
+            }
+        }
+        return false
+    }
+
+    private fun skipGraphqlString(
+        text: String,
+        start: Int,
+    ): Int {
+        if (text.startsWith("\"\"\"", start)) {
+            val end = text.indexOf("\"\"\"", start + 3)
+            return if (end < 0) text.length else end + 3
+        }
+        var index = start + 1
+        while (index < text.length) {
+            when (text[index]) {
+                '\\' -> {
+                    index += 2
+                }
+
+                '"' -> {
+                    return index + 1
+                }
+
+                else -> {
+                    index++
+                }
+            }
+        }
+        return text.length
     }
 
     private fun isFieldNameStart(character: Char): Boolean = character == '_' || character.isLetter()

@@ -24,7 +24,11 @@ internal object ArmeriaKotlinExtendedRegistrationCollectorVirtualHost {
     ) {
         val key = ArmeriaKotlinRegistrationChainSupport.registrationKey(call) ?: return
         val hostnameArg =
-            ArmeriaKotlinExpressionSupport.findArgumentExpression(call.valueArguments, "hostname", 0)
+            ArmeriaKotlinExpressionSupport.findArgumentExpression(
+                call.valueArguments,
+                listOf("hostname", "hostnamePattern"),
+                0,
+            )
         val hostname = ArmeriaKotlinExpressionSupport.extractKotlinStringConstant(hostnameArg) ?: return
         if (seenRegistrations.add(key)) {
             routes +=

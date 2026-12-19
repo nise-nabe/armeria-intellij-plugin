@@ -63,7 +63,11 @@ object ArmeriaKotlinExtendedRegistrationCollector {
             return
         }
         val pathArg =
-            ArmeriaKotlinExpressionSupport.findArgumentExpression(call.valueArguments, "path", 0)
+            ArmeriaKotlinExpressionSupport.findArgumentExpression(
+                call.valueArguments,
+                pathParameterNames(methodName),
+                0,
+            )
         when (ServiceRegistrationMethod.fromMethodName(methodName)) {
             ServiceRegistrationMethod.FILE_SERVICE -> {
                 if (pathArg != null && ArmeriaKotlinExpressionSupport.extractKotlinStringConstant(pathArg) == null) {
@@ -151,4 +155,11 @@ object ArmeriaKotlinExtendedRegistrationCollector {
             }
         }
     }
+
+    private fun pathParameterNames(methodName: String): List<String> =
+        when (ServiceRegistrationMethod.fromMethodName(methodName)) {
+            ServiceRegistrationMethod.DECORATOR_UNDER -> listOf("path", "prefix")
+            ServiceRegistrationMethod.FILE_SERVICE -> listOf("path", "pathPrefix")
+            else -> listOf("path")
+        }
 }

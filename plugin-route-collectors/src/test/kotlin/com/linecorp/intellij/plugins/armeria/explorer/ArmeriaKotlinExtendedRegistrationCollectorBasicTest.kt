@@ -426,4 +426,50 @@ class ArmeriaKotlinExtendedRegistrationCollectorBasicTest : ArmeriaFixtureTestBa
             .also { it.singleRoute() }
             .assertRoute(RouteMatch.ROUTE_FLUENT, path = "/fluent")
     }
+
+    fun testCollectKotlinDecoratorUnderWithPrefixNamedArgument() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            import com.linecorp.armeria.server.Server
+
+            fun main() {
+                Server.builder()
+                    .decoratorUnder(prefix = "/public", decorator = LoggingDecorator())
+                    .build()
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass("package example; public class LoggingDecorator {}")
+
+        collectRoutes().also { it.singleRoute() }.assertRoute(RouteMatch.DECORATOR_UNDER, path = "/public")
+    }
+
+    fun testCollectKotlinFluentRouteWithPrefixNamedArgument() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            import com.linecorp.armeria.server.Server
+
+            fun main() {
+                Server.builder()
+                    .route()
+                    .pathPrefix(prefix = "/api")
+                    .get("/items")
+                    .build(Any())
+                    .build()
+            }
+            """.trimIndent(),
+        )
+
+        collectRoutes().also { it.singleRoute() }.assertRoute(
+            RouteMatch.ROUTE_FLUENT,
+            path = "/api/items",
+            httpMethod = "GET",
+        )
+    }
 }

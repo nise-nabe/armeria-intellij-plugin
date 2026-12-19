@@ -32,7 +32,7 @@ internal object ArmeriaKotlinRegistrationChainSupport {
                 }
 
                 "pathPrefix" -> {
-                    ArmeriaKotlinExpressionSupport.findArgumentExpression(arguments, "pathPrefix", 0)
+                    ArmeriaKotlinExpressionSupport.findArgumentExpression(arguments, listOf("pathPrefix", "prefix"), 0)
                 }
 
                 else -> {

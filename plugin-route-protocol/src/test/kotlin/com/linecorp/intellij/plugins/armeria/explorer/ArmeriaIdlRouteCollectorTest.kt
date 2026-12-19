@@ -80,6 +80,26 @@ class ArmeriaIdlRouteCollectorTest : ArmeriaFixtureTestBase() {
         assertEquals(GraphqlOperation("Query", "user"), operations.single())
     }
 
+    fun testParseGraphqlIgnoresDescriptionStrings() {
+        val operations =
+            ArmeriaGraphqlRouteCollector.parseOperations(
+                """
+                type Query {
+                    ${"\"\"\""}
+                    See also: posts
+                    ${"\"\"\""}
+                    user: User
+                    "Filter: term"
+                    search(term: String!): [Result!]!
+                }
+                """.trimIndent(),
+            )
+
+        assertEquals(2, operations.size)
+        assertEquals(GraphqlOperation("Query", "user"), operations[0])
+        assertEquals(GraphqlOperation("Query", "search"), operations[1])
+    }
+
     fun testParseThriftServiceMethods() {
         val operations =
             ArmeriaThriftRouteCollector.parseOperations(

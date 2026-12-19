@@ -190,4 +190,31 @@ class ArmeriaKotlinExtendedRegistrationCollectorVirtualHostTest : ArmeriaFixture
         assertEquals("/api", serviceRoute.path)
         assertEquals("", serviceRoute.virtualHostName)
     }
+
+    fun testCollectKotlinVirtualHostWithHostnamePatternNamedArgument() {
+        myFixture.configureByText(
+            "Main.kt",
+            """
+            package example
+
+            import com.linecorp.armeria.server.Server
+
+            fun main() {
+                Server.builder()
+                    .virtualHost(hostnamePattern = "api.example.com")
+                    .service("/api", ApiService())
+                    .build()
+            }
+            """.trimIndent(),
+        )
+        myFixture.addClass("package example; public class ApiService {}")
+
+        val routes = ArmeriaRouteCollector.collect(project)
+        val virtualHostRoute = routes.firstOrNull { it.routeMatch == RouteMatch.VIRTUAL_HOST }
+        kotlinAssertNotNull(virtualHostRoute)
+        assertEquals("api.example.com", virtualHostRoute.virtualHostName)
+        val serviceRoute = routes.firstOrNull { it.routeMatch == RouteMatch.SERVICE }
+        kotlinAssertNotNull(serviceRoute)
+        assertEquals("api.example.com", serviceRoute.virtualHostName)
+    }
 }

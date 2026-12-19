@@ -39,6 +39,7 @@ import org.jetbrains.kotlin.psi.KtValueArgument
 object ArmeriaKotlinRouteCollector {
     private val BUILDER_CHAIN_METHODS = setOf("build", "addService", "addServices", "enableUnframedRequests")
     private val ANNOTATED_SERVICE_PATH_PARAM_NAMES = setOf("pathPrefix", "prefix", "path", "pathPattern")
+    private val SERVICE_PATH_PARAM_NAMES = listOf("path", "pathPattern")
 
     fun referencesArmeriaKotlinContent(file: KtFile): Boolean {
         val hasArmeriaImports =
@@ -211,7 +212,7 @@ object ArmeriaKotlinRouteCollector {
     ): Boolean {
         val routeArgument =
             ArmeriaKotlinExpressionSupport.findArgumentExpression(arguments, "route", -1)
-                ?: ArmeriaKotlinExpressionSupport.findArgumentExpression(arguments, "path", 0)
+                ?: ArmeriaKotlinExpressionSupport.findArgumentExpression(arguments, SERVICE_PATH_PARAM_NAMES, 0)
                 ?: return false
         val serviceArgument =
             ArmeriaKotlinExpressionSupport.findArgumentExpression(arguments, "service", 1)
@@ -265,7 +266,10 @@ object ArmeriaKotlinRouteCollector {
         if (registrationMethod != CoreServiceRegistrationMethod.SERVICE || arguments.isEmpty()) {
             return false
         }
-        if (arguments.any { it.getArgumentName()?.asName?.identifier == "path" }) {
+        if (arguments.any { argument ->
+                argument.getArgumentName()?.asName?.identifier in SERVICE_PATH_PARAM_NAMES
+            }
+        ) {
             return false
         }
         val serviceExpression =
@@ -314,7 +318,7 @@ object ArmeriaKotlinRouteCollector {
         when (CoreServiceRegistrationMethod.fromMethodName(methodName)) {
             CoreServiceRegistrationMethod.SERVICE -> {
                 ArmeriaKotlinExpressionSupport.extractKotlinStringConstant(
-                    ArmeriaKotlinExpressionSupport.findArgumentExpression(arguments, "path", 0),
+                    ArmeriaKotlinExpressionSupport.findArgumentExpression(arguments, SERVICE_PATH_PARAM_NAMES, 0),
                 )
             }
 
